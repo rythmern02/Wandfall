@@ -1,0 +1,10 @@
+[spike6] request via ephemeral_queue: ok 2jArVSw7ZXtD5XL78UC8DMtSzpLNpDbywqo9frUn5TfPSzYtzq7WMsMs5GUHgXvtWvwhHQY1NxbNHgDpSi59FYfX
+{
+  "ephemeral_queue": {
+    "requestErr": null,
+    "callbackArrived": false,
+    "ms": 71030,
+    "seedPrefix": ""
+  },
+  "outsiderRead": "VISIBLE"
+}

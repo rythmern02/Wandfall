@@ -169,3 +169,38 @@ procedure: upgrade, wait for the rollup to pick it up, and check a `version` fie
    ~80–150 ms from here). Hit-check tolerance sized for ~150 ms.
 3. **Tick** stays a 20 Hz crank. No "input advances the world" fallback needed.
 4. **Crank API**: using the legacy magic-program `ScheduleTask`, hand-built.
+
+## 6. VRF inside the private rollup (added in Phase 1)
+
+**Why:** crate contents must stay hidden until opened. A VRF result delivered on Solana base is
+public, so anyone could compute every crate's loot. The loot shuffle has to be drawn **inside** the TEE rollup.
+
+**Tried:** spike program `dd_vrf_spike` (devnet `3t3JnQ9V…`, now closed). Secret PDA delegated to the
+TEE, made owner-only, then `request` → `create_request_randomness_ix_const` on `DEFAULT_EPHEMERAL_QUEUE`
+→ callback writes the 32-byte seed.
+
+| Check | Result |
+|-------|--------|
+| Request on TEE via ephemeral queue | ok |
+| Callback arrives on TEE | **yes, 349 ms after the request** |
+| Outsider reads the secret | `null` |
+| Request via base `DEFAULT_QUEUE` from inside the rollup | rejected (`InvalidAccountForFee`), as expected |
+
+**Gotchas (both cost real time):**
+1. `program_identity_pubkey(&crate::ID)` called at runtime blows the 200k CU budget (software ed25519
+   PDA search). It must be a `const`.
+2. Same for the `#[vrf_callback]` macro's default `vrf_program_identity` constraint: it derives the
+   scoped identity at runtime and every callback fails with "exceeded CUs". Fix: declare the field
+   yourself with `address = SCOPED_VRF_IDENTITY` where that is a `const`.
+3. The `#[vrf]` macro adds a `slot_hashes` field whose path no longer exists in anchor-lang 1.2.2.
+   Declare it yourself (`SysvarS1otHashes111…`).
+
+**Verdict: pass.** Two VRF draws per raid: one on Solana at lock (public: spawns, crate positions, exits,
+storm centres, loot item list), one inside the TEE after delegation (private: which item is in which
+crate, and utility items). The private seed is committed with the raid at the end, so anyone can recompute
+every crate after the raid.
+
+## Toolchain note
+Build with **Anchor CLI 1.0.2** (`~/.avm/bin/anchor-1.0.2 build --ignore-keys`). The Homebrew `anchor`
+0.32.1 on PATH misreports program-ID mismatches and won't rebuild, and plain `cargo build-sbf` with
+platform-tools v1.54 produces binaries that crash on devnet ("Access violation … unallocated region").

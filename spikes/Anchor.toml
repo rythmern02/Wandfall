@@ -8,9 +8,7 @@ skip-lint = false
 
 [programs.devnet]
 dd_spike = "FESAohNxgR6CkdhoDRj5pSpwAAMe52NQAEPZbMm3K5za"
-
-[registry]
-url = "https://api.apr.dev"
+dd_vrf_spike = "3t3JnQ9VNip1eb9gacRJjLGNVtxmwDG48sLr1TGKuBQW"
 
 [provider]
 cluster = "devnet"
@@ -18,3 +16,5 @@ wallet = "~/.config/solana/civitas-deployer.json"
 
 [scripts]
 test = "echo none"
+
+[hooks]

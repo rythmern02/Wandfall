@@ -1,0 +1,12 @@
+[spike6] make private: ok 4CcjvF6KCovm6gARRAwM1GXfWLjPTBDbQqsynMRdusoJuyyJFvCJMax2zp9p21ic3kKWw9JqG2Wwf3JV4APJZWnq
+[spike6] request via ephemeral_queue: ok r8SuqpGYf3ooj9QzdxYL9vxairZyTnpQSP9DZVoWbBLgnyELc74Ap2WyK247FXLinH7syDy3TEvNTteDf3yeoRY
+{
+  "ephemeral_queue": {
+    "requestErr": null,
+    "callbackArrived": true,
+    "ms": 349,
+    "seedPrefix": "9d5f8401fcbe5081"
+  },
+  "lastFilled": 1,
+  "outsiderRead": null
+}
