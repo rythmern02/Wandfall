@@ -1,0 +1,8 @@
+{
+  "name": "dead-drop-tools",
+  "private": true,
+  "scripts": {
+    "mapgen": "tsx mapgen/gen.ts"
+  },
+  "devDependencies": { "tsx": "^4.19.0", "typescript": "^5.6.0", "@types/node": "^22.0.0" }
+}

@@ -1,0 +1,35 @@
+[package]
+name = "dead_drop_game"
+version = "0.1.0"
+edition = "2021"
+description = "Dead Drop raids: lobby, inputs, combat, crates, bags, storm, Collector, extraction, settlement."
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "dead_drop_game"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "dead_drop_vault/idl-build"]
+custom-heap = []
+custom-panic = []
+anchor-debug = []
+
+[dependencies]
+anchor-lang = { version = "1.2.2", features = ["init-if-needed"] }
+anchor-spl = { version = "1.2.2" }
+ephemeral-rollups-sdk = { version = "0.20.0", features = ["anchor", "access-control", "vrf"] }
+magicblock-magic-program-api = "2.0.0"
+session-keys = { version = "3.1.1", features = ["no-entrypoint"] }
+solana-sha256-hasher = { version = "3.1.0", features = ["sha2"] }
+dead_drop_vault = { path = "../dead_drop_vault", features = ["cpi"] }
+
+[dev-dependencies]
+rand = "0.8"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
