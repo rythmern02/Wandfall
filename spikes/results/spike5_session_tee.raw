@@ -1,0 +1,25 @@
+[spike5] wallet approval tx (session + join + delegate): DJLLRx2sH5WCiG96yvyPmpB67mM7fprvhiFPc1AKi45rveKMwNniA5i2AerpPn65ww5YFA8wux55hbWM5rK3pV9
+{
+  "walletApprovals": 1,
+  "sessionSignedInputsOk": "50/50",
+  "playerX": 50,
+  "counter": 50,
+  "strangerRejected": true,
+  "strangerErr": {
+    "InstructionError": [
+      0,
+      {
+        "Custom": 6001
+      }
+    ]
+  },
+  "replayRejected": true,
+  "replayErr": {
+    "InstructionError": [
+      0,
+      {
+        "Custom": 6000
+      }
+    ]
+  }
+}

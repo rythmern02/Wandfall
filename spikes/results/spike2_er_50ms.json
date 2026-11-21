@@ -1,0 +1,23 @@
+{
+  "target": "er",
+  "requestedIntervalMs": 50,
+  "requestedHz": 20,
+  "measuredHz": 20,
+  "ticks": 206,
+  "windowS": 10.3,
+  "notifications": 206,
+  "notifGapMs": {
+    "n": 205,
+    "p50": 49.87962499999958,
+    "p90": 54.373750000000655,
+    "p99": 136.68316699999923,
+    "max": 140.5410410000004
+  },
+  "slotGap": {
+    "n": 205,
+    "p50": 5,
+    "p90": 5,
+    "p99": 5,
+    "max": 5
+  }
+}

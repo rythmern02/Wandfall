@@ -1,0 +1,171 @@
+# Phase 0 — Risk spikes
+
+Run on 21 Nov 2026 from a Mac on Wi-Fi against MagicBlock **devnet**. Spike program `dd_spike`
+(`FESAohNxgR6CkdhoDRj5pSpwAAMe52NQAEPZbMm3K5za`), scripts in `spikes/ts/src`, raw output in `spikes/results/`.
+
+Versions: ephemeral-rollups-sdk 0.20.0 (Rust + TS), anchor-lang 1.2.2, Anchor CLI 0.32.1, Solana CLI 2.3.13,
+session-keys 3.1.1, gum-sdk 3.0.10.
+
+Endpoints used: regular ER `devnet-as.magicblock.app` (Singapore, validator `MAS1Dt9q…`),
+private ER (TEE) `devnet-tee.magicblock.app` (Singapore, validator `MTEWGuqx…`).
+Network baseline from this machine: ICMP ping 66–138 ms (avg 84 ms) to devnet-as, 77–165 ms (avg 92 ms) to devnet-tee.
+
+| # | Spike | Result | Fallback needed? |
+|---|-------|--------|------------------|
+| 1 | Throughput 8 × 20 inputs/s | **Throughput pass** (158 tx/s, 0 lost, 0 errors on ER and TEE). **Latency target missed from here**: p90 151–156 ms vs 100 ms target, and the gap is network RTT, not the rollup | No. Keep 20/s. Rely on prediction (already in PRD) |
+| 2 | Crank tick 10–20 Hz | **Pass**: 20.0 Hz on ER and TEE, perfectly regular 5-slot spacing onchain | No |
+| 3 | Private bags + Collector reads them | **Pass**, but with a different topology than the PRD assumed (see below) | No hashed-bag fallback needed |
+| 4 | Unity Android APK + Seeker MWA | **Not run.** Unity isn't installed. The installer was blocked by permissions, and the test needs your Unity sign-in and a phone | Blocked on you |
+| 5 | Session keys | **Onchain half pass**: 1 wallet approval, then 50/50 session-signed inputs on TEE. **Unity half not run** (same blocker as #4) | No |
+
+---
+
+## 1. Throughput
+
+**Tried:** 8 client keypairs (stand-ins for session keys), each with its own connection and its own
+`PlayerState` PDA, sending one `input(counter, dx, dy)` transaction every 50 ms for 20 s. The
+transaction reads the shared `World` (read-only) and writes the client's own player. Measured:
+- *send RTT*: `sendRawTransaction` call → response;
+- *input → state visible*: send → the rollup pushes (account websocket, `processed`) a PlayerState whose
+  counter ≥ this input's counter. This is what the game client actually experiences.
+- ground truth: sum of final counters onchain == inputs sent.
+
+| Run | Sent | Landed onchain | Offered tx/s | Input→state p50 / p90 / p99 / max (ms) |
+|-----|------|----------------|--------------|------------------------------------------|
+| ER 8×20 | 3160 | 3160 | 158 | 80 / 151 / 256 / 361 |
+| ER 8×10 | 1584 | 1584 | 79 | 81 / 181 / 507 / 918 |
+| TEE 8×20 | 3144 | 3144 | 157 | 85 / 156 / 234 / 344 |
+
+Zero failed transactions and zero replay rejections, even with inputs from 8 clients interleaved.
+Send RTT tracks input→state almost exactly (ER p50 79 vs 80 ms), so the rollup adds a few milliseconds
+at most. The rest is round trip plus Wi-Fi jitter. Dropping to 10/s did not help (that run's worse
+tail was a jitter burst, not load).
+
+**Verdict:** the rollup comfortably handles one 8-player raid at 20 inputs/s, on both the regular and the
+private (TEE) validator. The <100 ms p90 target is **not reachable from this location**, because
+the network RTT alone is ~84 ms avg with 25 ms jitter to Singapore. Mobile data will be worse. This is a
+physics limit, not a MagicBlock limit. What we do about it:
+- keep 20 inputs/s (10/s gave no benefit);
+- own movement is predicted (instant, PRD netcode §3), others interpolated ~100–150 ms behind;
+- hit validation tolerance sized for ~150 ms (3 ticks at 20 Hz), not 100 ms;
+- client picks the closest validator; for the TEE there is currently only one (Singapore).
+- PRD's "input to confirmed state under 100 ms p90" is re-stated as "**rollup processing** under
+  100 ms p90" (measured: ~0–5 ms) plus "network RTT" reported separately in `latency_sample`.
+
+## 2. Game tick (crank)
+
+**Tried:** `schedule_tick` CPIs the magic program's `ScheduleTask` with `execution_interval_millis = 50`
+for the `tick` instruction. Observed `World.tick` and `World.last_slot` over a 10 s window.
+
+| Validator | Requested | Measured | Slot gap between ticks | Notification gap p50 / p90 / p99 (ms) |
+|-----------|-----------|----------|------------------------|-----------------------------------------|
+| ER  | 20 Hz | **20.0–20.2 Hz** | 5 slots every time (10 ms slots) | 50 / 54–71 / 137 |
+| TEE | 20 Hz | **19.98 Hz** | 5 (max 6) | 50 / 90 / 178 |
+
+Notification gaps include network jitter. The onchain slot spacing shows the ticks themselves are regular.
+Crank also worked with 3 private bag accounts attached (spike 3).
+
+**Verdict: pass.** No fallback needed. The raid tick runs onchain at 20 Hz by crank. Notes:
+- SDK 0.20.0's `crank` feature (`ScheduleCrankCpi`) **does not compile** (type error inside the SDK's
+  cancel helper). We build the `MagicBlockInstruction::ScheduleTask` instruction by hand with
+  `magicblock-magic-program-api` 2.0.0, which is the same wire format. The SDK marks this legacy path as
+  deprecated in favour of the new "Hydra" crank program; we'll move to Hydra once its SDK path
+  compiles and is documented. Recorded in `decisions.md`.
+- Scheduled instructions run top-level and unsigned, so `tick` must be permissionless and
+  idempotent (it can't trust who calls it). See decisions.
+
+## 3. Private bags
+
+**Tried:** on the TEE validator: public `World`, 3 `Bag` PDAs each with an ephemeral permission
+(`is_private = true`, member = owner only). Owners set values 100/500/250. Then:
+
+| Check | Result |
+|-------|--------|
+| `tick` signed by an **outsider** (not a member of any bag), bags passed as read-only accounts | ✅ succeeds, `World.richest` = owner of 500 |
+| Same via **crank** after bag0 → 900 | ✅ `richest` switches to bag0's owner |
+| Read bag1 on TEE with **owner's** auth token | value 500 |
+| Read bag1 on TEE with **outsider's** token | `null` |
+| Read bag1 on TEE with **no token** | `null` |
+| Read bag1 on the **regular ER** | stale clone of base (value 0) |
+| Read bag1 on **Solana base** during raid | owned by delegation program, value 0 (snapshot at delegation) |
+| Outsider `getTransaction` on owner's `set_bag` tx | found, but message, instruction data, account keys and logs are **all empty** |
+| Owner `getTransaction` on same tx | full message, data and logs |
+| Outsider reads public `World` | ✅ |
+| `commit_bag` (= extraction) then read on Solana base | value **500**: revealed at extraction as the PRD wants |
+
+**Verdict: pass, with a topology change.** The PRD assumed "raid on the regular ER, bags on the
+Private ER". A transaction can only touch accounts delegated to the **same** validator, so the Collector
+logic could never read bags living on a different rollup. Instead, **the whole raid is delegated to
+the TEE validator** (the Private Ephemeral Rollup). Public accounts (Raid, PlayerState, Crate positions)
+have no permission or a public one. Private accounts (Bag, Pouch, crate contents, Calls) get an
+owner-only permission. Spike 1 shows the TEE has the same throughput and latency as the regular ER, so this
+costs nothing. The program can read private accounts in any transaction, whoever signs it. RPC reads
+and transaction details are what's gated.
+
+Leaks we must design out (all in `decisions.md`):
+1. Never pass bag values as instruction arguments. Values only come from VRF crate rolls inside the program.
+2. `tick` must take **all** of the raid's bags (checked against the Raid's player list). Otherwise an
+   outsider could call it with a chosen subset and learn pairwise "who is richer".
+3. Crate contents must sit in a private account (or be derived at open time), not in the public Crate.
+4. The regular ER and Solana base show stale clones. Clients must read only from the TEE.
+5. Bag account **size / lamports** are visible metadata. Keep bags fixed-size.
+
+`GetCommitmentSignature` (TS SDK) failed to parse the TEE's scheduling logs ("Settlement outbox address not
+found"), but the commit itself landed on Solana. We'll poll the base account instead.
+
+## 4. Unity on Android (not run)
+
+Status: **blocked, needs you.** Unity Hub 3.x was installed with Homebrew. The new Hub no longer
+installs editors headlessly and points to Unity's standalone CLI (`curl unity.com/install.sh | bash`,
+which also edits your shell profile). That step was refused by this session's permission check, so I
+stopped rather than work around it. The spike also needs your Unity ID sign-in (licence) and a phone with
+a wallet, which I can't do.
+
+Research done:
+- Solana Unity SDK (`magicblock-labs/Solana.Unity-SDK`, v1.3.0, last commit 17 Jun 2026) documents
+  **Unity 2021.3 LTS or later**, needs the **Custom Main Gradle Template** for Android (the SDK patches it
+  for AndroidX/Guava conflicts), and supports Mobile Wallet Adapter (Phantom, Solflare, Seed Vault).
+- It ships `SessionWallet` (`Runtime/codebase/SessionWallet.cs`), which is what spike 5 needs.
+- Proposed editor: **Unity 2022.3 LTS** (above the documented minimum, widely used with this SDK). Fallback
+  to 6000.0 LTS if 2022.3 has Android Gradle problems.
+
+What you need to do (≈30 min plus downloads):
+1. Install the Unity CLI (or use the Hub GUI) and Unity **2022.3 LTS** with **Android Build Support
+   (OpenJDK + SDK/NDK)** and **WebGL Build Support**.
+2. Sign in to Unity Hub once (Personal licence).
+3. Enable USB debugging on the Android phone, install `adb` (`brew install android-platform-tools`),
+   plug it in, and have a wallet (Seed Vault / Phantom / Solflare) on devnet.
+Then I'll script the batch-mode build of the SDK sample, install it with adb, and run spike 4. You tap
+"approve" on the phone once.
+
+## 5. Session keys
+
+**Onchain half (pass):** program instruction `input_session` uses `#[session_auth_or]` +
+`SessionTokenV2` (session-keys 3.1.1). One **wallet-signed** base-layer transaction does
+`createSessionV2` (valid until raid end + 60 s, top-up 0.002 SOL) + `init_player` + `delegate_player`.
+After that, on the TEE:
+
+| Check | Result |
+|-------|--------|
+| Wallet approvals for the whole flow | **1** |
+| TEE auth token | signed locally by the session key (no wallet) |
+| Session-signed inputs | **50/50** landed, player moved 50 m, counter 50 |
+| Random key presenting someone's token | rejected |
+| Replayed counter | rejected (`Replay`) |
+
+Gotcha found: right after upgrading the program on Solana, the TEE kept executing the **old** program
+for ~2 minutes (first run: all 50 inputs failed with "instruction not found", re-run passed). Deploy
+procedure: upgrade, wait for the rollup to pick it up, and check a `version` field in Config before opening lobbies.
+
+**Unity half (not run):** blocked on spike 4.
+
+## What changes in the PRD
+
+1. **One rollup, not two.** Raid runs entirely on the Private Ephemeral Rollup (TEE validator),
+   with per-account permissions: public for positions/raid state, owner-only for bags, pouches, crate
+   contents and calls. The regular ER is still used for nothing in R0. (The PER *is* an Ephemeral
+   Rollup; the README will explain both tools are doing real work.)
+2. **Latency target** is split into rollup processing (<100 ms p90, met) and network RTT (reported,
+   ~80–150 ms from here). Hit-check tolerance sized for ~150 ms.
+3. **Tick** stays a 20 Hz crank. No "input advances the world" fallback needed.
+4. **Crank API**: using the legacy magic-program `ScheduleTask`, hand-built.

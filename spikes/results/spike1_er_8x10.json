@@ -1,0 +1,36 @@
+{
+  "target": "er",
+  "clients": 8,
+  "ratePerClient": 10,
+  "seconds": 20,
+  "sent": 1584,
+  "confirmedByWs": 0,
+  "failed": 0,
+  "lastCounterSumOnchain": 1584,
+  "offeredTps": 79.2,
+  "achievedTps": 0,
+  "inputToStateMs": {
+    "n": 1584,
+    "p50": 81.4,
+    "p90": 181.4,
+    "p99": 506.8,
+    "max": 917.7
+  },
+  "statesMissing": 0,
+  "sendRttMs": {
+    "n": 1584,
+    "p50": 80.6,
+    "p90": 152.3,
+    "p99": 426.4,
+    "max": 1335.1
+  },
+  "sigConfirmMs": {
+    "n": 0,
+    "p50": null,
+    "p90": null,
+    "p99": null,
+    "max": null
+  },
+  "errors": {},
+  "elapsed": 24
+}

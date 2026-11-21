@@ -1,0 +1,38 @@
+[spike1] target=tee clients=8 rate=20/s seconds=20 world=BCMtwwevgxysRCBXTNftm6mMRkn3WrqKX8n2qqKzGVVA
+[spike1] delegated; waiting for rollup to see accounts
+{
+  "target": "tee",
+  "clients": 8,
+  "ratePerClient": 20,
+  "seconds": 20,
+  "sent": 3144,
+  "confirmedByWs": 0,
+  "failed": 0,
+  "lastCounterSumOnchain": 3144,
+  "offeredTps": 157.2,
+  "achievedTps": 0,
+  "inputToStateMs": {
+    "n": 3144,
+    "p50": 84.9,
+    "p90": 155.9,
+    "p99": 234,
+    "max": 344.4
+  },
+  "statesMissing": 0,
+  "sendRttMs": {
+    "n": 3144,
+    "p50": 85.1,
+    "p90": 155.7,
+    "p99": 280.1,
+    "max": 350.6
+  },
+  "sigConfirmMs": {
+    "n": 0,
+    "p50": null,
+    "p90": null,
+    "p99": null,
+    "max": null
+  },
+  "errors": {},
+  "elapsed": 24
+}

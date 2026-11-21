@@ -1,0 +1,41 @@
+# Secrets: never commit keys, seeds or env files
+*.json.key
+**/*keypair*.json
+**/id.json
+**/deploy/*-keypair.json
+.env
+.env.*
+!.env.example
+*.pem
+secrets/
+
+# Rust / Anchor
+target/
+**/*.rs.bk
+.anchor/
+test-ledger/
+
+# Node
+node_modules/
+dist/
+*.log
+
+# Unity
+client/[Ll]ibrary/
+client/[Tt]emp/
+client/[Oo]bj/
+client/[Bb]uild/
+client/[Bb]uilds/
+client/[Ll]ogs/
+client/[Uu]ser[Ss]ettings/
+client/*.csproj
+client/*.sln
+*.apk
+*.aab
+*.keystore
+
+# OS
+.DS_Store
+
+# Local spike / dev keys
+.keys/

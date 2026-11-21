@@ -1,0 +1,18 @@
+{
+  "name": "dd-spikes",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {},
+  "dependencies": {
+    "@coral-xyz/anchor": "0.32.1",
+    "@magicblock-labs/ephemeral-rollups-sdk": "0.20.0",
+    "@magicblock-labs/gum-sdk": "3.0.10",
+    "@solana/web3.js": "^1.98.0",
+    "tweetnacl": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

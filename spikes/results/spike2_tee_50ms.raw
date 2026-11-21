@@ -1,0 +1,25 @@
+[spike2] target=tee interval=50ms world=5gb7Mxcd1gHrucLd6cvWiPWddQnY2byhMPgDzc7hAKJ
+[spike2] schedule sig 25KZPR88BJXnxCbJQnvihV5gugvhjHWk46F3GQtK34eEXpJegqHr6d5eMBQ98UDP5PUq1khm5rQv9Syu3JcxL1Bw err null
+{
+  "target": "tee",
+  "requestedIntervalMs": 50,
+  "requestedHz": 20,
+  "measuredHz": 19.98,
+  "ticks": 205,
+  "windowS": 10.3,
+  "notifications": 205,
+  "notifGapMs": {
+    "n": 204,
+    "p50": 49.69475000000057,
+    "p90": 89.7138329999998,
+    "p99": 178.09250000000065,
+    "max": 308.43741599999885
+  },
+  "slotGap": {
+    "n": 204,
+    "p50": 5,
+    "p90": 5,
+    "p99": 5,
+    "max": 6
+  }
+}

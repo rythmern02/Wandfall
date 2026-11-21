@@ -1,0 +1,57 @@
+# Decisions log
+
+Newest last. Each entry: what we chose, why, and what it replaces.
+
+### D1. Docs format (Phase 0)
+`docs/prd.md` and `docs/whitepaper.md` were generated from the PDFs with `pdftotext -layout`, since the
+`.md` exports weren't in the repo. Diagrams are transcribed at the end of `prd.md`. The PDFs remain the original.
+
+### D2. Toolchain: Anchor 1.x + ephemeral-rollups-sdk 0.20.0
+MagicBlock's current examples (Nov 2026) use anchor-lang 1.x. SDK 0.20.0 requires anchor-lang ≥1.2.2.
+We use anchor-lang 1.2.2, SDK 0.20.0, session-keys 3.1.1, `@magicblock-labs/ephemeral-rollups-sdk` 0.20.0
+and `@coral-xyz/anchor` 0.32.1 (TS). The installed Anchor CLI 0.32.1 builds these fine with Solana 2.3.13
+platform tools. MagicBlock's examples recommend Solana 3.1.9 + Anchor CLI 1.0.2. Anchor CLI 1.0.2 is
+installed under avm, but switching the global Solana CLI would affect your other projects, so we
+didn't. Revisit if a build breaks.
+
+### D3. Crank via hand-built `ScheduleTask`
+SDK 0.20.0's `crank` feature fails to compile (`ScheduleCrankCpi` cancel helper type error). We build
+`MagicBlockInstruction::ScheduleTask` with `magicblock-magic-program-api` 2.0.0 + bincode, the same
+bytes the SDK would produce. The SDK flags this path as deprecated in favour of the Hydra crank program
+(`eHyd5BU8…` on ER). Move once the Hydra path compiles and is documented.
+
+### D4. The whole raid runs on the Private Ephemeral Rollup (changes PRD "Onchain design")
+PRD: raid on regular ER, bags on Private ER. Not possible: a transaction can only use accounts delegated
+to the same validator, so the Collector (in `tick`) couldn't read bags on another rollup. Spike 3 showed
+the program *can* read owner-only permissioned accounts on the TEE in any transaction, and spike 1
+showed the TEE matches the regular ER for throughput and latency. So Raid, PlayerState, Crate, Bag, Pouch
+and Calls are all delegated to the TEE validator. Visibility is per account:
+- public (no permission): Raid, PlayerState, Crate (position + opened flag);
+- owner-only: Bag, Pouch (no members until picked up), crate contents, Calls.
+The regular ER validators are not used in R0.
+
+### D5. Privacy rules that follow from D4
+1. No instruction takes a bag/loot value as an argument. Values only come from VRF results inside the program.
+2. `tick` must be passed every bag in the raid, in Raid's player order (validated). This stops subset
+   queries that would leak "who is richer than whom".
+3. Crate contents are not stored in the public Crate account.
+4. Bags are fixed-size accounts. No realloc, so size never leaks item count.
+5. Clients read only from the TEE endpoint with an auth token. Base and regular ER show stale clones.
+
+### D6. Latency target restated
+<100 ms p90 input→confirmed isn't reachable over the network from here (RTT ~84 ms avg to Singapore, plus
+jitter). We keep 20 inputs/s, predict own movement, show others ~100–150 ms behind, and size hit
+tolerance for 150 ms (3 ticks). The KPI is split: rollup processing time (met) and network RTT (reported).
+
+### D7. Program upgrades and rollup cache
+After a program upgrade the TEE ran the old binary for ~2 min. Config gets a `program_version` field.
+`create_raid` refuses if the client/program versions mismatch, and the deploy script waits for the
+rollup to report the new version.
+
+### D8. Devnet payer
+Spikes used the existing Solana CLI devnet wallet as fee payer (devnet test SOL only). For Phase 1 we'll
+generate a dedicated Dead Drop devnet deploy key outside the repo (`~/.config/solana/deaddrop-devnet.json`),
+and you fund it from the faucet. No keys in git.
+
+### D9. Unity version (proposed, pending spike 4)
+Unity 2022.3 LTS + URP 2D + Solana Unity SDK 1.3.0 (documents 2021.3 LTS or later). Fallback: 6000.0 LTS.

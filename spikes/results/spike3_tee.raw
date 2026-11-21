@@ -1,0 +1,58 @@
+[spike3] world=AtBDUvRGvKPBpAYH1y6w8tNb4WYv2vMyGu8DeXMRCZ2v bags=BiP2GLbDppwv1ZT5nnjF6rPEYrk6199eZcsptdLuf2GL,Fy49rMLu6bh3BBDXPpgM3tHbTLAincqfyXvNRxCcah92,9r92effysY2L119untVmyseXjEVE2b92PbMquV4vJeUW
+[spike3] permission bag0: ok QMD1RUW8PQ4BSS8EJ3b7gCTohUKLEPaoLzfzJRxAgyeib79YaqpJkRduMhsDcMjLebSQD9Z3NsofTT4i5PPcdSp
+[spike3] permission bag1: ok 4shpAYeMiZiTtTFh174XC4ZUseXpUb6QfwBK5zz15KhcWZUkJi2uoGfkcNAUzbP2Et6V6iCBogb5TjZVBnUHySfF
+[spike3] permission bag2: ok 4NqNo4WNpE3sfwPwmJBUwnH5AiUQuxDJKNUe6dSbaMgy5QgjRYayvn3SwNUa4DtsPfi5eZh1dxJ3RLvAgar9FAfV
+[spike3] set_bag0=100: ok 4ztQWAbwnWVUz3UENXndAMiknZ4woMZYaocwYm9pwVfYcwpwdC9jVdb88VYvRFZpxEhFoviWTV66zo8rYxRjduAr
+[spike3] set_bag1=500: ok 2SBYXEFcy3PuGEgw5YQAjvNGS6XqYrUhcYWFHe5BLaquEszvXgJ3C2MPghzxao8CePkuxCzsxP4Rmwojpketbvtk
+[spike3] set_bag2=250: ok 32tYrTHWwEYD8snGBvue3iZxsmT7V3SMBRxBB2x5LorcFZjoPFw9dUunzXzQCk6MqhRmyFQGAHFnPNHG2WDNtbSG
+[spike3] tick signed by outsider: ok 3ZJUUGAZHpksgHUpeGWan1djExqiit7jG9A26nKaX7EeeEonPs2yRdh2xe2EN8GTbcJbLQu5JqEmvyzEGkAhBVvb
+[spike3] set_bag0=900 (should become richest): ok 5Dh9i6rERTYrDJueFDwXn4p5LZHQBXhEXwf4JXUaz4Nww6XaXuwE325LATP6SibKxTRopV5HzUPfd2tC99U5iyan
+[spike3] schedule crank tick w/ bags: ok 2HcgaexkBa8ZrrgGaGXVcQmWhVXaDPRAk3yUP8ZfuS1nbLTajJ9G4mdkxKeiFAz4ZpCYGw1VpAjBc99HE25Bmdre
+[spike3] commit bag1: ok 3utQoFigVMx6kk6wFBuYV8tuiXHSXgUvi2HL538tPdknTcMKXr1v1LzNTou2GEkSXoCSn4FRUuyqLhA5FDq6JsvD
+{
+  "outsiderTick": {
+    "err": null,
+    "richest": "B1KQ5tnKpk157GrquUPd5ojpGRiE1m4qUXNK42KfNsUN",
+    "expected": "B1KQ5tnKpk157GrquUPd5ojpGRiE1m4qUXNK42KfNsUN",
+    "correct": true
+  },
+  "crankTick": {
+    "err": null,
+    "tick": 21,
+    "richest": "Gzg3kDLdNs4FjvmXxfUUAPq4E2CjDYQAhHtNsSSGeuLL",
+    "expected": "Gzg3kDLdNs4FjvmXxfUUAPq4E2CjDYQAhHtNsSSGeuLL",
+    "correct": true
+  },
+  "readBag1": {
+    "owner1_token": {
+      "owner": "FESAohNxgR6CkdhoDRj5pSpwAAMe52NQAEPZbMm3K5za",
+      "value": 500
+    },
+    "outsider_token": null,
+    "no_token": null,
+    "regular_ER": {
+      "owner": "FESAohNxgR6CkdhoDRj5pSpwAAMe52NQAEPZbMm3K5za",
+      "value": 0
+    },
+    "base_layer": {
+      "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+      "value": 0
+    }
+  },
+  "readSetBagTx": {
+    "owner1": {
+      "found": true,
+      "logs": 4
+    },
+    "outsider": {
+      "found": true,
+      "logs": 0
+    }
+  },
+  "outsiderReadsWorld": true,
+  "commitSigOnBase": "err Settlement outbox address not found in scheduling logs",
+  "baseAfterCommit": {
+    "owner": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh",
+    "value": 500
+  }
+}
