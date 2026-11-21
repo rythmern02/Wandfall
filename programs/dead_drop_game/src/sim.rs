@@ -560,7 +560,7 @@ pub fn tick(raid: &mut Raid, players: &mut [&mut PlayerState], bag_values: &[u64
     if r.collector_enabled && t >= r.collector_wake_tick as u32 {
         collector_step(raid, players, bag_values, log.as_deref_mut());
     }
-    if t % 20 == 0 {
+    if t % 40 == 0 {
         if let Some(l) = log.as_deref_mut() {
             if (l.path_len as usize) < PATH_SAMPLES {
                 let c = raid.collector;

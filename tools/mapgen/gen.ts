@@ -181,6 +181,7 @@ const json = {
   rows: g.map((r) => r.join("")),
   doors: doors.map((d, i) => ({ index: i, tiles: d.tiles, horizontal: d.horizontal })),
   hotspots, crateSpawns, exits, spawns, waypoints,
+  nextHop: next.flat(), tileWp,
 };
 fs.mkdirSync(path.join(ROOT, "client", "Assets", "DeadDrop", "Data"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "client", "Assets", "DeadDrop", "Data", "warehouse.json"), JSON.stringify(json, null, 1));

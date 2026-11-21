@@ -1,0 +1,6067 @@
+{
+  "address": "EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi",
+  "metadata": {
+    "name": "dead_drop_game",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Dead Drop raids: lobby, inputs, combat, crates, bags, storm, Collector, extraction, settlement."
+  },
+  "instructions": [
+    {
+      "name": "cancel_raid",
+      "docs": [
+        "Anyone may cancel a lobby that never filled in time; players then leave for refunds."
+      ],
+      "discriminator": [
+        93,
+        36,
+        62,
+        52,
+        40,
+        148,
+        71,
+        43
+      ],
+      "accounts": [
+        {
+          "name": "raid",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_raid",
+      "docs": [
+        "Opens a lobby. `raid_id` must be the next id (config.raids_created) so lobbies are discoverable."
+      ],
+      "discriminator": [
+        5,
+        110,
+        56,
+        100,
+        4,
+        141,
+        251,
+        190
+      ],
+      "accounts": [
+        {
+          "name": "host",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "raid",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "raid_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "raid_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "secret",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  115,
+                  101,
+                  99,
+                  114,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state"
+        },
+        {
+          "name": "pot",
+          "writable": true
+        },
+        {
+          "name": "rollover",
+          "writable": true
+        },
+        {
+          "name": "vault_program",
+          "address": "GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "raid_id",
+          "type": "u64"
+        },
+        {
+          "name": "mode",
+          "type": "u8"
+        },
+        {
+          "name": "entry_fee",
+          "type": "u64"
+        },
+        {
+          "name": "max_players",
+          "type": "u8"
+        },
+        {
+          "name": "collector_enabled",
+          "type": "bool"
+        },
+        {
+          "name": "storm_speed_pct",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "delegate_player",
+      "discriminator": [
+        235,
+        159,
+        245,
+        102,
+        161,
+        199,
+        254,
+        89
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner"
+        },
+        {
+          "name": "buffer_player",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                204,
+                18,
+                115,
+                130,
+                165,
+                228,
+                71,
+                178,
+                48,
+                32,
+                143,
+                8,
+                213,
+                246,
+                49,
+                60,
+                228,
+                176,
+                10,
+                59,
+                83,
+                251,
+                4,
+                192,
+                38,
+                83,
+                147,
+                128,
+                38,
+                130,
+                154,
+                81
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_player",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_player",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "player",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "buffer_bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bag"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                204,
+                18,
+                115,
+                130,
+                165,
+                228,
+                71,
+                178,
+                48,
+                32,
+                143,
+                8,
+                213,
+                246,
+                49,
+                60,
+                228,
+                176,
+                10,
+                59,
+                83,
+                251,
+                4,
+                192,
+                38,
+                83,
+                147,
+                128,
+                38,
+                130,
+                154,
+                81
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bag"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bag"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "buffer_pouch0",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch0"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                204,
+                18,
+                115,
+                130,
+                165,
+                228,
+                71,
+                178,
+                48,
+                32,
+                143,
+                8,
+                213,
+                246,
+                49,
+                60,
+                228,
+                176,
+                10,
+                59,
+                83,
+                251,
+                4,
+                192,
+                38,
+                83,
+                147,
+                128,
+                38,
+                130,
+                154,
+                81
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_pouch0",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch0"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_pouch0",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch0"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "pouch0",
+          "writable": true
+        },
+        {
+          "name": "buffer_pouch1",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch1"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                204,
+                18,
+                115,
+                130,
+                165,
+                228,
+                71,
+                178,
+                48,
+                32,
+                143,
+                8,
+                213,
+                246,
+                49,
+                60,
+                228,
+                176,
+                10,
+                59,
+                83,
+                251,
+                4,
+                192,
+                38,
+                83,
+                147,
+                128,
+                38,
+                130,
+                154,
+                81
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_pouch1",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch1"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_pouch1",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch1"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "pouch1",
+          "writable": true
+        },
+        {
+          "name": "validator"
+        },
+        {
+          "name": "owner_program",
+          "address": "EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "delegate_raid",
+      "docs": [
+        "Last delegation step: Raid, RaidLog and RaidSecret move to the Private ER."
+      ],
+      "discriminator": [
+        174,
+        195,
+        73,
+        226,
+        108,
+        195,
+        141,
+        39
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "buffer_raid",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                204,
+                18,
+                115,
+                130,
+                165,
+                228,
+                71,
+                178,
+                48,
+                32,
+                143,
+                8,
+                213,
+                246,
+                49,
+                60,
+                228,
+                176,
+                10,
+                59,
+                83,
+                251,
+                4,
+                192,
+                38,
+                83,
+                147,
+                128,
+                38,
+                130,
+                154,
+                81
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_raid",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_raid",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "raid",
+          "writable": true
+        },
+        {
+          "name": "buffer_raid_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid_log"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                204,
+                18,
+                115,
+                130,
+                165,
+                228,
+                71,
+                178,
+                48,
+                32,
+                143,
+                8,
+                213,
+                246,
+                49,
+                60,
+                228,
+                176,
+                10,
+                59,
+                83,
+                251,
+                4,
+                192,
+                38,
+                83,
+                147,
+                128,
+                38,
+                130,
+                154,
+                81
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_raid_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid_log"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_raid_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid_log"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "raid_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "buffer_secret",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "secret"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                204,
+                18,
+                115,
+                130,
+                165,
+                228,
+                71,
+                178,
+                48,
+                32,
+                143,
+                8,
+                213,
+                246,
+                49,
+                60,
+                228,
+                176,
+                10,
+                59,
+                83,
+                251,
+                4,
+                192,
+                38,
+                83,
+                147,
+                128,
+                38,
+                130,
+                154,
+                81
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegation_record_secret",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "secret"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "delegation_metadata_secret",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "secret"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegation_program"
+            }
+          }
+        },
+        {
+          "name": "secret",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  115,
+                  101,
+                  99,
+                  114,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "validator"
+        },
+        {
+          "name": "owner_program",
+          "address": "EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi"
+        },
+        {
+          "name": "delegation_program",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "drop_item",
+      "docs": [
+        "Drop a bag item into one of your two pouches at your feet (`pouch_k` 0 or 1)."
+      ],
+      "discriminator": [
+        115,
+        155,
+        141,
+        193,
+        88,
+        244,
+        150,
+        66
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true,
+          "relations": [
+            "player",
+            "pouch"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "player.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pouch",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
+          "type": "u8"
+        },
+        {
+          "name": "pouch_k",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "end_raid",
+      "docs": [
+        "Final commit: Raid, RaidLog and RaidSecret (crate contents, now public for verification)."
+      ],
+      "discriminator": [
+        61,
+        140,
+        182,
+        70,
+        56,
+        39,
+        24,
+        109
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true
+        },
+        {
+          "name": "raid_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "secret",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  115,
+                  101,
+                  99,
+                  114,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "secret_permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "secret"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permission_program",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
+        },
+        {
+          "name": "ephemeral_vault",
+          "writable": true,
+          "address": "MagicVau1t999999999999999999999999999999999"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "end_raid_player",
+      "docs": [
+        "After the raid ends: close a player's permissions and commit + undelegate their accounts."
+      ],
+      "discriminator": [
+        178,
+        207,
+        182,
+        71,
+        180,
+        156,
+        243,
+        25
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true,
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "player.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pouch0",
+          "writable": true
+        },
+        {
+          "name": "pouch1",
+          "writable": true
+        },
+        {
+          "name": "bag_permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bag"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "pouch0_permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch0"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "pouch1_permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch1"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permission_program",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
+        },
+        {
+          "name": "ephemeral_vault",
+          "writable": true,
+          "address": "MagicVau1t999999999999999999999999999999999"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "extract",
+      "docs": [
+        "After 5 s in the exit: you're out, and your bag is committed to Solana (public from now on)."
+      ],
+      "discriminator": [
+        39,
+        1,
+        91,
+        107,
+        190,
+        175,
+        160,
+        48
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "player.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "finalize_raid",
+      "docs": [
+        "Everything not paid rolls into the next raid at this level. Writes the final record."
+      ],
+      "discriminator": [
+        149,
+        188,
+        177,
+        247,
+        200,
+        129,
+        0,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "raid",
+          "writable": true
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state"
+        },
+        {
+          "name": "pot",
+          "writable": true
+        },
+        {
+          "name": "rollover",
+          "writable": true
+        },
+        {
+          "name": "vault_program",
+          "address": "GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "finish_open",
+      "docs": [
+        "After 2 s: the crate's private VRF result goes into the bag (overflow into `pouch_k`)."
+      ],
+      "discriminator": [
+        218,
+        195,
+        118,
+        58,
+        217,
+        243,
+        55,
+        64
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true,
+          "relations": [
+            "player",
+            "pouch"
+          ]
+        },
+        {
+          "name": "secret",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  115,
+                  101,
+                  99,
+                  114,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "player.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pouch",
+          "docs": [
+            "Overflow pouch (one of the player's own two), only needed when the bag is full."
+          ],
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "pouch_k",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "fire",
+      "discriminator": [
+        42,
+        28,
+        236,
+        248,
+        254,
+        215,
+        141,
+        181
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "relations": [
+            "player",
+            "target"
+          ]
+        },
+        {
+          "name": "raid_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "target",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "fire_tick",
+          "type": "u32"
+        },
+        {
+          "name": "aim_x",
+          "type": "i16"
+        },
+        {
+          "name": "aim_y",
+          "type": "i16"
+        }
+      ]
+    },
+    {
+      "name": "init_config",
+      "docs": [
+        "Creates the config with the PRD's starting values (Rules::prd_defaults). Tune with update_config."
+      ],
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "tee_validator",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "discriminator": [
+        231,
+        19,
+        239,
+        55,
+        106,
+        142,
+        96,
+        112
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "tick",
+          "type": "u32"
+        },
+        {
+          "name": "counter",
+          "type": "u64"
+        },
+        {
+          "name": "mx",
+          "type": "i16"
+        },
+        {
+          "name": "my",
+          "type": "i16"
+        },
+        {
+          "name": "sprint",
+          "type": "bool"
+        },
+        {
+          "name": "aim_x",
+          "type": "i16"
+        },
+        {
+          "name": "aim_y",
+          "type": "i16"
+        }
+      ]
+    },
+    {
+      "name": "join_raid",
+      "docs": [
+        "Joins a lobby: creates PlayerState, Bag and two Pouches, pays the entry into escrow.",
+        "The client puts this in the same transaction as the session-key creation, so a raid",
+        "needs exactly one wallet approval."
+      ],
+      "discriminator": [
+        254,
+        133,
+        239,
+        75,
+        116,
+        28,
+        122,
+        208
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": [
+            "The player's wallet (or a bot key in Free Play)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "player",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pouch0",
+          "writable": true
+        },
+        {
+          "name": "pouch1",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "vault_authority",
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "optional": true
+        },
+        {
+          "name": "pot",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "owner_ata",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "vault_tokens",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "token_program",
+          "optional": true,
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "vault_program",
+          "optional": true,
+          "address": "GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC"
+        }
+      ],
+      "args": [
+        {
+          "name": "is_bot",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "leave_lobby",
+      "docs": [
+        "Leave before lock (or after a cancel): entry refunded, accounts closed."
+      ],
+      "discriminator": [
+        197,
+        5,
+        184,
+        149,
+        30,
+        42,
+        230,
+        118
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true
+        },
+        {
+          "name": "player",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  108,
+                  97,
+                  121,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pouch0",
+          "writable": true
+        },
+        {
+          "name": "pouch1",
+          "writable": true
+        },
+        {
+          "name": "vault_authority",
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "optional": true
+        },
+        {
+          "name": "pot",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "owner_ata",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "vault_tokens",
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "token_program",
+          "optional": true,
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "vault_program",
+          "optional": true,
+          "address": "GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "lock_raid",
+      "docs": [
+        "Locks the lobby: fixes the loot pool (vault) and requests the public VRF seed.",
+        "Anyone can call it once the lobby is full, or 30 s after the minimum player count joined."
+      ],
+      "discriminator": [
+        175,
+        200,
+        207,
+        16,
+        123,
+        37,
+        255,
+        83
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state",
+          "writable": true
+        },
+        {
+          "name": "pot",
+          "writable": true
+        },
+        {
+          "name": "rollover",
+          "writable": true
+        },
+        {
+          "name": "vault_program",
+          "address": "GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC"
+        },
+        {
+          "name": "oracle_queue",
+          "writable": true,
+          "address": "Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh"
+        },
+        {
+          "name": "slot_hashes",
+          "address": "SysvarS1otHashes111111111111111111111111111"
+        },
+        {
+          "name": "program_identity",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  100,
+                  101,
+                  110,
+                  116,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vrf_program",
+          "address": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "client_seed",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "on_lock_vrf",
+      "docs": [
+        "Public VRF callback (Solana): spawns, crate spots, exits, storm centres, loot item list."
+      ],
+      "discriminator": [
+        221,
+        112,
+        191,
+        166,
+        88,
+        57,
+        83,
+        115
+      ],
+      "accounts": [
+        {
+          "name": "vrf_program_identity",
+          "signer": true,
+          "address": "EEgXju2TjR3P9xq4Zin14jLv15CDubuMdiF5qvMLXEBA"
+        },
+        {
+          "name": "raid",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "randomness",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "on_loot_vrf",
+      "discriminator": [
+        77,
+        242,
+        206,
+        184,
+        146,
+        132,
+        142,
+        87
+      ],
+      "accounts": [
+        {
+          "name": "vrf_program_identity",
+          "signer": true,
+          "address": "EEgXju2TjR3P9xq4Zin14jLv15CDubuMdiF5qvMLXEBA"
+        },
+        {
+          "name": "raid",
+          "writable": true
+        },
+        {
+          "name": "secret",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  115,
+                  101,
+                  99,
+                  114,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "randomness",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "pickup_body",
+      "docs": [
+        "Loot a dead player's bag where they fell."
+      ],
+      "discriminator": [
+        108,
+        228,
+        156,
+        102,
+        82,
+        8,
+        9,
+        97
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "relations": [
+            "player",
+            "victim"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "player.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "victim",
+          "writable": true
+        },
+        {
+          "name": "victim_bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "victim.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "pickup_pouch",
+      "docs": [
+        "Pick up any pouch on the ground. `pouch_owner_index` * 2 + pouch_k identifies it."
+      ],
+      "discriminator": [
+        17,
+        149,
+        119,
+        135,
+        150,
+        78,
+        242,
+        134
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true,
+          "relations": [
+            "player",
+            "pouch"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "player.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pouch",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "pouch_owner_index",
+          "type": "u8"
+        },
+        {
+          "name": "pouch_k",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "process_undelegation",
+      "discriminator": [
+        196,
+        28,
+        41,
+        206,
+        48,
+        37,
+        51,
+        167
+      ],
+      "accounts": [
+        {
+          "name": "base_account",
+          "writable": true
+        },
+        {
+          "name": "buffer",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  117,
+                  110,
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  101,
+                  45,
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "base_account"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                181,
+                183,
+                0,
+                225,
+                242,
+                87,
+                58,
+                192,
+                204,
+                6,
+                34,
+                1,
+                52,
+                74,
+                207,
+                151,
+                184,
+                53,
+                6,
+                235,
+                140,
+                229,
+                25,
+                152,
+                204,
+                98,
+                126,
+                24,
+                147,
+                128,
+                167,
+                62
+              ]
+            }
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "account_seeds",
+          "type": {
+            "vec": "bytes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "request_loot",
+      "docs": [
+        "Private VRF, requested inside the TEE: decides which item is in which crate."
+      ],
+      "discriminator": [
+        165,
+        210,
+        253,
+        239,
+        69,
+        95,
+        200,
+        156
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "raid"
+        },
+        {
+          "name": "secret",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  115,
+                  101,
+                  99,
+                  114,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_queue",
+          "writable": true,
+          "address": "5hBR571xnXppuCPveTrctfTU7tJLSN94nq7kv7FRK5Tc"
+        },
+        {
+          "name": "slot_hashes",
+          "address": "SysvarS1otHashes111111111111111111111111111"
+        },
+        {
+          "name": "program_identity",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  100,
+                  101,
+                  110,
+                  116,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vrf_program",
+          "address": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "client_seed",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "schedule_tick",
+      "docs": [
+        "Schedules the 20 Hz world tick as a MagicBlock crank inside the rollup.",
+        "Remaining accounts: PlayerStates then Bags, in raid order."
+      ],
+      "discriminator": [
+        197,
+        80,
+        214,
+        198,
+        209,
+        150,
+        211,
+        44
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "raid"
+        },
+        {
+          "name": "raid_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "settle_player",
+      "docs": [
+        "Pays one player's extracted bag from the vault. Anyone can call it, and retry it."
+      ],
+      "discriminator": [
+        163,
+        18,
+        55,
+        160,
+        79,
+        20,
+        108,
+        114
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true,
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "bag",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "player.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner"
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "owner_ata",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  6,
+                  221,
+                  246,
+                  225,
+                  215,
+                  101,
+                  161,
+                  147,
+                  217,
+                  203,
+                  225,
+                  70,
+                  206,
+                  235,
+                  121,
+                  172,
+                  28,
+                  180,
+                  133,
+                  237,
+                  95,
+                  91,
+                  55,
+                  145,
+                  58,
+                  140,
+                  245,
+                  133,
+                  126,
+                  255,
+                  0,
+                  169
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "vault_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_state"
+        },
+        {
+          "name": "pot",
+          "writable": true
+        },
+        {
+          "name": "vault_tokens",
+          "writable": true
+        },
+        {
+          "name": "vault_program",
+          "address": "GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "setup_privacy",
+      "docs": [
+        "Bag: readable only by its owner. Pouches: readable by nobody until picked up."
+      ],
+      "discriminator": [
+        177,
+        23,
+        228,
+        153,
+        79,
+        6,
+        118,
+        203
+      ],
+      "accounts": [
+        {
+          "name": "raid",
+          "writable": true,
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player"
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "player.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pouch0",
+          "writable": true
+        },
+        {
+          "name": "pouch1",
+          "writable": true
+        },
+        {
+          "name": "bag_permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bag"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "pouch0_permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch0"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "pouch1_permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pouch1"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permission_program",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
+        },
+        {
+          "name": "ephemeral_vault",
+          "writable": true,
+          "address": "MagicVau1t999999999999999999999999999999999"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "setup_secret_privacy",
+      "discriminator": [
+        234,
+        81,
+        19,
+        133,
+        254,
+        40,
+        239,
+        112
+      ],
+      "accounts": [
+        {
+          "name": "raid"
+        },
+        {
+          "name": "secret",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  115,
+                  101,
+                  99,
+                  114,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  101,
+                  114,
+                  109,
+                  105,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110,
+                  58
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "secret"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                136,
+                161,
+                10,
+                196,
+                33,
+                152,
+                1,
+                214,
+                246,
+                106,
+                29,
+                60,
+                6,
+                152,
+                192,
+                102,
+                169,
+                175,
+                212,
+                217,
+                180,
+                252,
+                231,
+                71,
+                151,
+                141,
+                209,
+                5,
+                168,
+                212,
+                103,
+                82
+              ]
+            }
+          }
+        },
+        {
+          "name": "permission_program",
+          "address": "ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1"
+        },
+        {
+          "name": "ephemeral_vault",
+          "writable": true,
+          "address": "MagicVau1t999999999999999999999999999999999"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "start_extract",
+      "discriminator": [
+        95,
+        24,
+        108,
+        68,
+        98,
+        159,
+        115,
+        130
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "exit_slot",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "start_open",
+      "discriminator": [
+        19,
+        239,
+        177,
+        194,
+        60,
+        255,
+        83,
+        91
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "crate_idx",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "start_raid",
+      "docs": [
+        "Drop. Remaining accounts: every PlayerState, in raid order (writable)."
+      ],
+      "discriminator": [
+        75,
+        15,
+        167,
+        23,
+        186,
+        132,
+        225,
+        50
+      ],
+      "accounts": [
+        {
+          "name": "raid",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "tick",
+      "docs": [
+        "World tick (crank). Permissionless but rate-limited by slot, so nobody can speed up a raid.",
+        "Remaining accounts: all PlayerStates (writable) then all Bags (read-only), in raid order.",
+        "Bags are read to pick the Collector's target; only the chosen index becomes public."
+      ],
+      "discriminator": [
+        92,
+        79,
+        44,
+        8,
+        101,
+        80,
+        63,
+        15
+      ],
+      "accounts": [
+        {
+          "name": "raid",
+          "writable": true
+        },
+        {
+          "name": "raid_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  97,
+                  105,
+                  100,
+                  95,
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "toggle_door",
+      "discriminator": [
+        126,
+        201,
+        142,
+        21,
+        62,
+        110,
+        89,
+        154
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true,
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "door",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "update_config",
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "rules",
+          "type": {
+            "defined": {
+              "name": "Rules"
+            }
+          }
+        },
+        {
+          "name": "tee_validator",
+          "type": "pubkey"
+        },
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "use_item",
+      "discriminator": [
+        38,
+        85,
+        191,
+        23,
+        255,
+        151,
+        204,
+        199
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "writable": true,
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "bag",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "raid"
+              },
+              {
+                "kind": "account",
+                "path": "player.owner",
+                "account": "PlayerState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "weapon_action",
+      "docs": [
+        "0 = reload, 1 = swap weapon."
+      ],
+      "discriminator": [
+        69,
+        216,
+        115,
+        216,
+        115,
+        101,
+        32,
+        126
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "raid",
+          "relations": [
+            "player"
+          ]
+        },
+        {
+          "name": "player",
+          "writable": true
+        },
+        {
+          "name": "session_token",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "action",
+          "type": "u8"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Bag",
+      "discriminator": [
+        209,
+        73,
+        132,
+        189,
+        4,
+        169,
+        188,
+        103
+      ]
+    },
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "PlayerState",
+      "discriminator": [
+        56,
+        3,
+        60,
+        86,
+        174,
+        16,
+        244,
+        195
+      ]
+    },
+    {
+      "name": "Pouch",
+      "discriminator": [
+        1,
+        68,
+        34,
+        227,
+        194,
+        225,
+        66,
+        255
+      ]
+    },
+    {
+      "name": "Raid",
+      "discriminator": [
+        247,
+        50,
+        237,
+        152,
+        225,
+        69,
+        138,
+        211
+      ]
+    },
+    {
+      "name": "RaidLog",
+      "discriminator": [
+        135,
+        89,
+        26,
+        205,
+        52,
+        59,
+        198,
+        120
+      ]
+    },
+    {
+      "name": "RaidSecret",
+      "discriminator": [
+        180,
+        51,
+        79,
+        98,
+        64,
+        160,
+        82,
+        36
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "Extracted",
+      "discriminator": [
+        39,
+        93,
+        179,
+        61,
+        60,
+        155,
+        22,
+        54
+      ]
+    },
+    {
+      "name": "PlayerJoined",
+      "discriminator": [
+        39,
+        144,
+        49,
+        106,
+        108,
+        210,
+        183,
+        38
+      ]
+    },
+    {
+      "name": "PlayerSettled",
+      "discriminator": [
+        129,
+        197,
+        172,
+        238,
+        182,
+        135,
+        215,
+        218
+      ]
+    },
+    {
+      "name": "RaidCreated",
+      "discriminator": [
+        75,
+        250,
+        148,
+        211,
+        173,
+        215,
+        218,
+        246
+      ]
+    },
+    {
+      "name": "RaidLocked",
+      "discriminator": [
+        43,
+        175,
+        138,
+        91,
+        161,
+        211,
+        215,
+        246
+      ]
+    },
+    {
+      "name": "RaidSettled",
+      "discriminator": [
+        179,
+        223,
+        228,
+        85,
+        186,
+        78,
+        163,
+        56
+      ]
+    },
+    {
+      "name": "RaidStarted",
+      "discriminator": [
+        15,
+        62,
+        108,
+        33,
+        186,
+        88,
+        198,
+        32
+      ]
+    },
+    {
+      "name": "Shot",
+      "discriminator": [
+        39,
+        158,
+        85,
+        129,
+        233,
+        179,
+        73,
+        197
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Paused",
+      "msg": "game is paused"
+    },
+    {
+      "code": 6001,
+      "name": "BadState",
+      "msg": "wrong raid state for this action"
+    },
+    {
+      "code": 6002,
+      "name": "LobbyFull",
+      "msg": "lobby is full"
+    },
+    {
+      "code": 6003,
+      "name": "AlreadyJoined",
+      "msg": "already joined"
+    },
+    {
+      "code": 6004,
+      "name": "CannotLock",
+      "msg": "not enough players / too early to lock"
+    },
+    {
+      "code": 6005,
+      "name": "BotsFreePlayOnly",
+      "msg": "bots are only allowed in Free Play"
+    },
+    {
+      "code": 6006,
+      "name": "FreePlayNoFee",
+      "msg": "Free Play has no entry fee"
+    },
+    {
+      "code": 6007,
+      "name": "PaidDisabled",
+      "msg": "paid raids are disabled in R0"
+    },
+    {
+      "code": 6008,
+      "name": "BadSettings",
+      "msg": "invalid player settings"
+    },
+    {
+      "code": 6009,
+      "name": "Replay",
+      "msg": "input counter not increasing (replay)"
+    },
+    {
+      "code": 6010,
+      "name": "StaleTick",
+      "msg": "input tick outside the accepted window"
+    },
+    {
+      "code": 6011,
+      "name": "NotAlive",
+      "msg": "player is not alive"
+    },
+    {
+      "code": 6012,
+      "name": "WeaponBusy",
+      "msg": "weapon is cooling down or reloading"
+    },
+    {
+      "code": 6013,
+      "name": "NoAmmo",
+      "msg": "out of ammo"
+    },
+    {
+      "code": 6014,
+      "name": "TooFar",
+      "msg": "too far away"
+    },
+    {
+      "code": 6015,
+      "name": "CrateOpened",
+      "msg": "crate already opened"
+    },
+    {
+      "code": 6016,
+      "name": "NotOpening",
+      "msg": "not opening that crate"
+    },
+    {
+      "code": 6017,
+      "name": "OpenNotDone",
+      "msg": "crate opening not finished or interrupted"
+    },
+    {
+      "code": 6018,
+      "name": "BagFull",
+      "msg": "bag and pouch are full"
+    },
+    {
+      "code": 6019,
+      "name": "EmptySlot",
+      "msg": "empty slot"
+    },
+    {
+      "code": 6020,
+      "name": "ExitsClosed",
+      "msg": "exits are not open"
+    },
+    {
+      "code": 6021,
+      "name": "NotInExit",
+      "msg": "not in an exit"
+    },
+    {
+      "code": 6022,
+      "name": "ExtractNotDone",
+      "msg": "extraction not finished or interrupted"
+    },
+    {
+      "code": 6023,
+      "name": "DoorBroken",
+      "msg": "door is broken"
+    },
+    {
+      "code": 6024,
+      "name": "DoorBlocked",
+      "msg": "something is standing in the door"
+    },
+    {
+      "code": 6025,
+      "name": "TargetAlive",
+      "msg": "target is not dead"
+    },
+    {
+      "code": 6026,
+      "name": "AccountMismatch",
+      "msg": "raid accounts do not match the raid's players"
+    },
+    {
+      "code": 6027,
+      "name": "StillDelegated",
+      "msg": "account is still delegated"
+    },
+    {
+      "code": 6028,
+      "name": "AlreadySettled",
+      "msg": "already settled"
+    },
+    {
+      "code": 6029,
+      "name": "NotAllSettled",
+      "msg": "not every player is settled"
+    },
+    {
+      "code": 6030,
+      "name": "BadIndex",
+      "msg": "index out of range"
+    },
+    {
+      "code": 6031,
+      "name": "Overflow",
+      "msg": "arithmetic overflow"
+    },
+    {
+      "code": 6032,
+      "name": "WrongValidator",
+      "msg": "wrong validator: raids run on the configured Private ER"
+    },
+    {
+      "code": 6033,
+      "name": "PouchElsewhere",
+      "msg": "pouch is somewhere else"
+    }
+  ],
+  "types": [
+    {
+      "name": "Bag",
+      "docs": [
+        "Private: owner-only during the raid."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "items",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "Item"
+                  }
+                },
+                6
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Collector",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "state",
+            "type": "u8"
+          },
+          {
+            "name": "x",
+            "type": "i32"
+          },
+          {
+            "name": "y",
+            "type": "i32"
+          },
+          {
+            "name": "target",
+            "type": "u8"
+          },
+          {
+            "name": "last_retarget",
+            "type": "u32"
+          },
+          {
+            "name": "lock_start",
+            "type": "u32"
+          },
+          {
+            "name": "lunge_until",
+            "type": "u32"
+          },
+          {
+            "name": "stun_until",
+            "type": "u32"
+          },
+          {
+            "name": "immune_until",
+            "type": "u32"
+          },
+          {
+            "name": "door",
+            "type": "u8"
+          },
+          {
+            "name": "door_until",
+            "type": "u32"
+          },
+          {
+            "name": "kills",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "version",
+            "type": "u16"
+          },
+          {
+            "name": "tee_validator",
+            "docs": [
+              "The Private Ephemeral Rollup (TEE) validator every raid is delegated to."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "rules",
+            "type": {
+              "defined": {
+                "name": "Rules"
+              }
+            }
+          },
+          {
+            "name": "raids_created",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CrateSlot",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "spawn",
+            "type": "u8"
+          },
+          {
+            "name": "opened",
+            "type": "bool"
+          },
+          {
+            "name": "opened_by",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Extracted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "player",
+            "type": "u8"
+          },
+          {
+            "name": "tick",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Flash",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "x",
+            "type": "i32"
+          },
+          {
+            "name": "y",
+            "type": "i32"
+          },
+          {
+            "name": "tick",
+            "type": "u32"
+          },
+          {
+            "name": "by",
+            "type": "u8"
+          },
+          {
+            "name": "stunned",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Item",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "tier",
+            "type": "u8"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Kill",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "tick",
+            "type": "u32"
+          },
+          {
+            "name": "killer",
+            "type": "u8"
+          },
+          {
+            "name": "victim",
+            "type": "u8"
+          },
+          {
+            "name": "cause",
+            "type": "u8"
+          },
+          {
+            "name": "weapon",
+            "type": "u8"
+          },
+          {
+            "name": "bag_dropped",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlayerJoined",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "is_bot",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlayerSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "extracted",
+            "type": "bool"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlayerState",
+      "docs": [
+        "Public per-player state (positions are game coordinates, never real-world)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "is_bot",
+            "type": "bool"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "x",
+            "type": "i32"
+          },
+          {
+            "name": "y",
+            "type": "i32"
+          },
+          {
+            "name": "aim_x",
+            "type": "i16"
+          },
+          {
+            "name": "aim_y",
+            "type": "i16"
+          },
+          {
+            "name": "hp",
+            "type": "u8"
+          },
+          {
+            "name": "armour",
+            "type": "u8"
+          },
+          {
+            "name": "weapons",
+            "type": {
+              "array": [
+                "u8",
+                2
+              ]
+            }
+          },
+          {
+            "name": "active",
+            "type": "u8"
+          },
+          {
+            "name": "ammo",
+            "type": {
+              "array": [
+                "u8",
+                2
+              ]
+            }
+          },
+          {
+            "name": "reloading",
+            "type": "bool"
+          },
+          {
+            "name": "reload_until",
+            "type": "u32"
+          },
+          {
+            "name": "next_fire",
+            "type": "u32"
+          },
+          {
+            "name": "last_counter",
+            "type": "u64"
+          },
+          {
+            "name": "last_input_tick",
+            "type": "u32"
+          },
+          {
+            "name": "move_bank",
+            "type": "u8"
+          },
+          {
+            "name": "sprinting",
+            "type": "bool"
+          },
+          {
+            "name": "last_noise_tick",
+            "type": "u32"
+          },
+          {
+            "name": "last_damage_tick",
+            "type": "u32"
+          },
+          {
+            "name": "last_hit_by",
+            "type": "u8"
+          },
+          {
+            "name": "death_tick",
+            "type": "u32"
+          },
+          {
+            "name": "death_cause",
+            "type": "u8"
+          },
+          {
+            "name": "opening",
+            "type": "u8"
+          },
+          {
+            "name": "open_start",
+            "type": "u32"
+          },
+          {
+            "name": "extract_exit",
+            "type": "u8"
+          },
+          {
+            "name": "extract_start",
+            "type": "u32"
+          },
+          {
+            "name": "heal_left",
+            "type": "u8"
+          },
+          {
+            "name": "heal_until",
+            "type": "u32"
+          },
+          {
+            "name": "blinded_until",
+            "type": "u32"
+          },
+          {
+            "name": "dropped_tick",
+            "type": "u32"
+          },
+          {
+            "name": "bag_nonempty",
+            "docs": [
+              "Public: \"carries something\" icon. Never the value."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "hist",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "PosSample"
+                  }
+                },
+                8
+              ]
+            }
+          },
+          {
+            "name": "hist_head",
+            "type": "u8"
+          },
+          {
+            "name": "kills",
+            "type": "u8"
+          },
+          {
+            "name": "crates_opened",
+            "type": "u8"
+          },
+          {
+            "name": "collector_escapes",
+            "type": "u8"
+          },
+          {
+            "name": "settled",
+            "type": "bool"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PosSample",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "tick",
+            "type": "u32"
+          },
+          {
+            "name": "x",
+            "type": "i32"
+          },
+          {
+            "name": "y",
+            "type": "i32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pouch",
+      "docs": [
+        "Private, no members: items a player dropped on purpose. Contents hidden until picked up."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "items",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "Item"
+                  }
+                },
+                12
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PouchPos",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "x",
+            "type": "i32"
+          },
+          {
+            "name": "y",
+            "type": "i32"
+          },
+          {
+            "name": "nonempty",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Raid",
+      "docs": [
+        "Public raid state. Lives on Solana in the lobby, then on the Private ER (TEE) during the raid."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid_id",
+            "type": "u64"
+          },
+          {
+            "name": "host",
+            "type": "pubkey"
+          },
+          {
+            "name": "mode",
+            "type": "u8"
+          },
+          {
+            "name": "state",
+            "type": "u8"
+          },
+          {
+            "name": "level",
+            "type": "u8"
+          },
+          {
+            "name": "entry_fee",
+            "type": "u64"
+          },
+          {
+            "name": "created_ts",
+            "type": "i64"
+          },
+          {
+            "name": "min_reached_ts",
+            "type": "i64"
+          },
+          {
+            "name": "locked_ts",
+            "type": "i64"
+          },
+          {
+            "name": "rules",
+            "type": {
+              "defined": {
+                "name": "Rules"
+              }
+            }
+          },
+          {
+            "name": "player_count",
+            "type": "u8"
+          },
+          {
+            "name": "players",
+            "type": {
+              "array": [
+                "pubkey",
+                8
+              ]
+            }
+          },
+          {
+            "name": "bot_mask",
+            "type": "u8"
+          },
+          {
+            "name": "seed",
+            "docs": [
+              "Public VRF seed from lock (spawns, crate spots, exits, storm centres, loot item list)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "seed_ready",
+            "type": "bool"
+          },
+          {
+            "name": "loot_ready",
+            "docs": [
+              "Set by the private VRF callback (crate contents) inside the TEE."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "delegated_mask",
+            "type": "u8"
+          },
+          {
+            "name": "privacy_mask",
+            "type": "u8"
+          },
+          {
+            "name": "undelegated_mask",
+            "type": "u8"
+          },
+          {
+            "name": "settled_mask",
+            "type": "u8"
+          },
+          {
+            "name": "pool_total",
+            "docs": [
+              "Total loot value in the pool (tokens), or points if `points_mode`."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "points_mode",
+            "type": "bool"
+          },
+          {
+            "name": "crate_count",
+            "type": "u8"
+          },
+          {
+            "name": "crates",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "CrateSlot"
+                  }
+                },
+                10
+              ]
+            }
+          },
+          {
+            "name": "loot_values",
+            "docs": [
+              "Public item list (fixed at lock). Which crate holds which item is private (RaidSecret)."
+            ],
+            "type": {
+              "array": [
+                "u64",
+                10
+              ]
+            }
+          },
+          {
+            "name": "loot_tiers",
+            "type": {
+              "array": [
+                "u8",
+                10
+              ]
+            }
+          },
+          {
+            "name": "exits",
+            "type": {
+              "array": [
+                "u8",
+                3
+              ]
+            }
+          },
+          {
+            "name": "spawn_of",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "tick",
+            "type": "u32"
+          },
+          {
+            "name": "last_tick_slot",
+            "type": "u64"
+          },
+          {
+            "name": "storm",
+            "type": {
+              "defined": {
+                "name": "Storm"
+              }
+            }
+          },
+          {
+            "name": "collector",
+            "type": {
+              "defined": {
+                "name": "Collector"
+              }
+            }
+          },
+          {
+            "name": "doors",
+            "type": {
+              "array": [
+                "u8",
+                10
+              ]
+            }
+          },
+          {
+            "name": "flash",
+            "type": {
+              "defined": {
+                "name": "Flash"
+              }
+            }
+          },
+          {
+            "name": "pouches",
+            "docs": [
+              "Public positions of dropped-item pouches (contents are private). Pouch i belongs to player i / 2."
+            ],
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "PouchPos"
+                  }
+                },
+                16
+              ]
+            }
+          },
+          {
+            "name": "alive_mask",
+            "type": "u8"
+          },
+          {
+            "name": "extracted_mask",
+            "type": "u8"
+          },
+          {
+            "name": "ended_tick",
+            "type": "u32"
+          },
+          {
+            "name": "total_paid",
+            "type": "u64"
+          },
+          {
+            "name": "total_rolled_over",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RaidCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "raid_id",
+            "type": "u64"
+          },
+          {
+            "name": "mode",
+            "type": "u8"
+          },
+          {
+            "name": "entry_fee",
+            "type": "u64"
+          },
+          {
+            "name": "host",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RaidLocked",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "pool_total",
+            "type": "u64"
+          },
+          {
+            "name": "crates",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RaidLog",
+      "docs": [
+        "Public raid record: kill log and Collector path (sampled once per second)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "kill_count",
+            "type": "u8"
+          },
+          {
+            "name": "kills",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "Kill"
+                  }
+                },
+                8
+              ]
+            }
+          },
+          {
+            "name": "path_len",
+            "type": "u16"
+          },
+          {
+            "name": "path",
+            "docs": [
+              "Packed (x_dm << 16) | y_dm, decimetres."
+            ],
+            "type": {
+              "array": [
+                "u32",
+                125
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RaidSecret",
+      "docs": [
+        "Private: crate contents. No permission members during the raid; public after end_raid commits it."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "ready",
+            "type": "bool"
+          },
+          {
+            "name": "crate_item",
+            "docs": [
+              "crate i holds loot item `crate_item[i]` from Raid.loot_values."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                10
+              ]
+            }
+          },
+          {
+            "name": "crate_extra",
+            "docs": [
+              "crate i extra item: 0 none, else ItemKind (2..4) or 10 + weapon kind."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                10
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RaidSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "paid",
+            "type": "u64"
+          },
+          {
+            "name": "rolled_over",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RaidStarted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Rules",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "min_players",
+            "type": "u8"
+          },
+          {
+            "name": "max_players",
+            "type": "u8"
+          },
+          {
+            "name": "lobby_wait_s",
+            "type": "u16"
+          },
+          {
+            "name": "bot_fill_s",
+            "type": "u16"
+          },
+          {
+            "name": "lobby_cancel_s",
+            "type": "u16"
+          },
+          {
+            "name": "tick_ms",
+            "type": "u16"
+          },
+          {
+            "name": "slot_ms",
+            "type": "u16"
+          },
+          {
+            "name": "min_tick_slots",
+            "type": "u8"
+          },
+          {
+            "name": "storm_first_tick",
+            "type": "u16"
+          },
+          {
+            "name": "storm_interval_ticks",
+            "type": "u16"
+          },
+          {
+            "name": "storm_warn_ticks",
+            "type": "u16"
+          },
+          {
+            "name": "collector_wake_tick",
+            "type": "u16"
+          },
+          {
+            "name": "exits_open_tick",
+            "type": "u16"
+          },
+          {
+            "name": "raid_end_tick",
+            "type": "u16"
+          },
+          {
+            "name": "health",
+            "type": "u8"
+          },
+          {
+            "name": "armour_max",
+            "type": "u8"
+          },
+          {
+            "name": "armour_plate",
+            "type": "u8"
+          },
+          {
+            "name": "walk_cm_s",
+            "type": "u16"
+          },
+          {
+            "name": "sprint_cm_s",
+            "type": "u16"
+          },
+          {
+            "name": "move_bank_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "crate_open_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "extract_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "interact_cm",
+            "type": "u16"
+          },
+          {
+            "name": "exit_radius_cm",
+            "type": "u16"
+          },
+          {
+            "name": "noise_cm",
+            "type": "u16"
+          },
+          {
+            "name": "noise_memory_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "medkit_hp",
+            "type": "u8"
+          },
+          {
+            "name": "medkit_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "flash_cm",
+            "type": "u16"
+          },
+          {
+            "name": "flash_blind_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "weapons",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "WeaponStats"
+                  }
+                },
+                3
+              ]
+            }
+          },
+          {
+            "name": "hit_radius_cm",
+            "type": "u16"
+          },
+          {
+            "name": "hit_tolerance_cm",
+            "type": "u16"
+          },
+          {
+            "name": "max_input_lag_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "max_input_lead_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "max_fire_lag_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "storm_shrink_pct",
+            "type": "u8"
+          },
+          {
+            "name": "storm_dps",
+            "type": "u8"
+          },
+          {
+            "name": "storm_dps_step",
+            "type": "u8"
+          },
+          {
+            "name": "collector_enabled",
+            "type": "bool"
+          },
+          {
+            "name": "collector_cm_s",
+            "type": "u16"
+          },
+          {
+            "name": "collector_step_pct",
+            "type": "u8"
+          },
+          {
+            "name": "collector_retarget_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "collector_switch_pct",
+            "type": "u8"
+          },
+          {
+            "name": "collector_lock_cm",
+            "type": "u16"
+          },
+          {
+            "name": "collector_lock_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "collector_lunge_cm_s",
+            "type": "u16"
+          },
+          {
+            "name": "collector_lunge_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "collector_catch_cm",
+            "type": "u16"
+          },
+          {
+            "name": "collector_stun_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "collector_stun_immune_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "collector_door_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "crates_per_player_pct",
+            "type": "u16"
+          },
+          {
+            "name": "tier_share_bps",
+            "type": {
+              "array": [
+                "u16",
+                5
+              ]
+            }
+          },
+          {
+            "name": "tier_mult_x10",
+            "type": {
+              "array": [
+                "u16",
+                5
+              ]
+            }
+          },
+          {
+            "name": "extra_chance_pct",
+            "docs": [
+              "Chance (percent) that a crate also holds [flashbang, armour plate, medkit, shotgun, rifle]."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                5
+              ]
+            }
+          },
+          {
+            "name": "free_play_pool",
+            "docs": [
+              "Test tokens pulled from the vault reserve into each Free Play pool (0 = points only)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "points_per_mult",
+            "docs": [
+              "Points value of one x10 multiplier when a raid has no token pool."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SessionTokenV2",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "target_program",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_signer",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "valid_until",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Shot",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "raid",
+            "type": "pubkey"
+          },
+          {
+            "name": "shooter",
+            "type": "u8"
+          },
+          {
+            "name": "target",
+            "type": "u8"
+          },
+          {
+            "name": "hit",
+            "type": "bool"
+          },
+          {
+            "name": "damage",
+            "type": "u16"
+          },
+          {
+            "name": "killed",
+            "type": "bool"
+          },
+          {
+            "name": "tick",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Storm",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cx",
+            "type": "i32"
+          },
+          {
+            "name": "cy",
+            "type": "i32"
+          },
+          {
+            "name": "r",
+            "type": "i32"
+          },
+          {
+            "name": "ncx",
+            "type": "i32"
+          },
+          {
+            "name": "ncy",
+            "type": "i32"
+          },
+          {
+            "name": "nr",
+            "type": "i32"
+          },
+          {
+            "name": "shrinks",
+            "type": "u8"
+          },
+          {
+            "name": "next_shrink_tick",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "WeaponStats",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "damage",
+            "type": "u8"
+          },
+          {
+            "name": "pellets",
+            "type": "u8"
+          },
+          {
+            "name": "cooldown_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "range_cm",
+            "type": "u16"
+          },
+          {
+            "name": "magazine",
+            "type": "u8"
+          },
+          {
+            "name": "reload_ticks",
+            "type": "u8"
+          },
+          {
+            "name": "spread_cm_per_m",
+            "docs": [
+              "Extra hit width per metre of distance (cm per m), models pellet spread."
+            ],
+            "type": "u16"
+          }
+        ]
+      }
+    }
+  ]
+}

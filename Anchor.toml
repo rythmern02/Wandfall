@@ -1,4 +1,3 @@
-# Build with Anchor CLI 1.0.2:  ~/.avm/bin/anchor-1.0.2 build --ignore-keys   (see docs/spikes.md "Toolchain note")
 [toolchain]
 anchor_version = "1.0.2"
 package_manager = "yarn"
@@ -8,8 +7,8 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-dead_drop_game = "11111111111111111111111111111111"
-dead_drop_vault = "11111111111111111111111111111111"
+dead_drop_game = "EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi"
+dead_drop_vault = "GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC"
 
 [provider]
 cluster = "devnet"
@@ -17,3 +16,5 @@ wallet = "~/.config/solana/civitas-deployer.json"
 
 [scripts]
 test = "yarn --cwd tests mocha -t 600000 -r tsx 'devnet/**/*.ts'"
+
+[hooks]

@@ -12,7 +12,7 @@ use anchor_lang::prelude::*;
 use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{self, Mint, MintTo, Token, TokenAccount, Transfer};
 
-declare_id!("11111111111111111111111111111111");
+declare_id!("GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC");
 
 pub const STATE_SEED: &[u8] = b"vault_state";
 pub const TOKENS_SEED: &[u8] = b"vault_tokens";

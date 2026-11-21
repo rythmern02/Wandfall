@@ -8,7 +8,7 @@ pub const BAG_SLOTS: usize = 6;
 pub const POUCH_SLOTS: usize = 12;
 pub const EXIT_COUNT: usize = 3;
 pub const HIST: usize = 8;
-pub const PATH_SAMPLES: usize = 260;
+pub const PATH_SAMPLES: usize = 125; // one sample every 2 s
 pub const NONE: u8 = 255;
 
 pub const CONFIG_SEED: &[u8] = b"config";
@@ -172,7 +172,7 @@ impl Rules {
             tier_share_bps: [5500, 2700, 1200, 500, 100],
             tier_mult_x10: [2, 5, 15, 40, 150],
             extra_chance_pct: [16, 20, 20, 20, 0],
-            free_play_pool: 0,
+            free_play_pool: 100_000_000, // 100 test tokens (6 decimals) per Free Play raid, from the vault reserve
             points_per_mult: 10,
         }
     }

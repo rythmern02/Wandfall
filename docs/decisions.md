@@ -55,3 +55,15 @@ and you fund it from the faucet. No keys in git.
 
 ### D9. Unity version (proposed, pending spike 4)
 Unity 2022.3 LTS + URP 2D + Solana Unity SDK 1.3.0 (documents 2021.3 LTS or later). Fallback: 6000.0 LTS.
+
+### D10. Phase 1 choices
+- **Crates live inside the Raid account** (`Raid.crates`, positions + opened flag), not separate Crate PDAs. Contents are in the private `RaidSecret`. Fewer accounts to delegate.
+- **Two VRF draws**: public on Solana at lock (spawns, crate spots, exits, storm, loot item list), private inside the TEE (which item is in which crate). Secret is committed at end_raid, so every crate is verifiable afterwards.
+- **Storm shrinks toward one of the 3 open exits** (picked by VRF). Without this the storm often swallowed every exit before 1:30 and nobody could extract (found by the property test).
+- **Pouches**: 2 per player, pre-created at join (accounts can't be created inside the rollup). A dead player's Bag *is* their pouch where they fell. You can only add to a pouch you're standing next to (stops carrying unlimited loot in a pouch the Collector can't see).
+- **Movement**: inputs request a displacement; a per-player bank of elapsed raid ticks (max 6) caps speed. Hitscan: the client names a target, and the program checks it against the target's position at the fire tick (8-sample history), with 60 cm tolerance plus range and line of sight.
+- **Collector lunge** (PRD doesn't give numbers): after the 2 s lock-on it lunges at 9 m/s for 0.75 s. Wakes at the centre hotspot.
+- **tick is rate-limited by slot** (≥4 slots apart), so nobody can speed up a raid by spamming it.
+- **Free Play pays test tokens**: 100 from the vault reserve per raid. With no pool it falls back to points.
+- **Property tests run natively in Rust** (`programs/dead_drop_game/tests/`) against the same `sim` functions the program calls. 10,000 raids take ~34 s. Top-level `tests/` will hold the TS devnet tests.
+- **Size**: `opt-level = "z"`. Game program 853 KB, vault 328 KB.

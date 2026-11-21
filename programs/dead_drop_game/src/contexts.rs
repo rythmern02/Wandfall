@@ -20,7 +20,7 @@ pub struct InitConfig<'info> {
     #[account(mut)]
     pub admin: Signer<'info>,
     #[account(init, payer = admin, space = 8 + Config::INIT_SPACE, seeds = [CONFIG_SEED], bump)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
     pub system_program: Program<'info, System>,
 }
 
@@ -28,7 +28,7 @@ pub struct InitConfig<'info> {
 pub struct UpdateConfig<'info> {
     pub admin: Signer<'info>,
     #[account(mut, seeds = [CONFIG_SEED], bump = config.bump, has_one = admin)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
 }
 
 // ------------------------------------------------------------------ lobby (Solana)
@@ -39,7 +39,7 @@ pub struct CreateRaid<'info> {
     #[account(mut)]
     pub host: Signer<'info>,
     #[account(mut, seeds = [CONFIG_SEED], bump = config.bump)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
     #[account(init, payer = host, space = 8 + Raid::INIT_SPACE, seeds = [RAID_SEED, &raid_id.to_le_bytes()], bump)]
     pub raid: Box<Account<'info, Raid>>,
     #[account(init, payer = host, space = 8 + RaidLog::INIT_SPACE, seeds = [LOG_SEED, raid.key().as_ref()], bump)]
@@ -69,7 +69,7 @@ pub struct JoinRaid<'info> {
     #[account(mut)]
     pub raid: Box<Account<'info, Raid>>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
     #[account(init, payer = owner, space = 8 + PlayerState::INIT_SPACE, seeds = [PLAYER_SEED, raid.key().as_ref(), owner.key().as_ref()], bump)]
     pub player: Box<Account<'info, PlayerState>>,
     #[account(init, payer = owner, space = 8 + Bag::INIT_SPACE, seeds = [BAG_SEED, raid.key().as_ref(), owner.key().as_ref()], bump)]
@@ -153,7 +153,7 @@ pub struct DelegatePlayer<'info> {
     #[account(mut)]
     pub raid: Box<Account<'info, Raid>>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
     /// CHECK: player wallet (PDA seed)
     pub owner: UncheckedAccount<'info>,
     /// CHECK: PlayerState PDA
@@ -177,7 +177,7 @@ pub struct DelegatePlayer<'info> {
 pub struct DelegateRaid<'info> {
     pub payer: Signer<'info>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
     /// CHECK: Raid PDA (checked against seeds; state checked in handler)
     #[account(mut, del)]
     pub raid: UncheckedAccount<'info>,

@@ -36,7 +36,7 @@ use contexts::*;
 use errors::GameError;
 use state::*;
 
-declare_id!("11111111111111111111111111111111");
+declare_id!("EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi");
 
 const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
 pub const VERSION: u16 = 1;
@@ -59,12 +59,13 @@ pub mod dead_drop_game {
 
     // ============================================================ config
 
-    pub fn init_config(ctx: Context<InitConfig>, rules: Rules, tee_validator: Pubkey) -> Result<()> {
+    /// Creates the config with the PRD's starting values (Rules::prd_defaults). Tune with update_config.
+    pub fn init_config(ctx: Context<InitConfig>, tee_validator: Pubkey) -> Result<()> {
         let c = &mut ctx.accounts.config;
         c.admin = ctx.accounts.admin.key();
         c.version = VERSION;
         c.tee_validator = tee_validator;
-        c.rules = rules;
+        c.rules = Rules::prd_defaults();
         c.bump = ctx.bumps.config;
         Ok(())
     }
