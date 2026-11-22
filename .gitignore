@@ -39,3 +39,8 @@ client/*.sln
 
 # Local spike / dev keys
 .keys/
+
+# Unity generated
+client/*.slnx
+client/.vscode/
+client/.idea/

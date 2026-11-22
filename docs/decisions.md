@@ -53,8 +53,14 @@ Spikes used the existing Solana CLI devnet wallet as fee payer (devnet test SOL 
 generate a dedicated Dead Drop devnet deploy key outside the repo (`~/.config/solana/deaddrop-devnet.json`),
 and you fund it from the faucet. No keys in git.
 
-### D9. Unity version (proposed, pending spike 4)
-Unity 2022.3 LTS + URP 2D + Solana Unity SDK 1.3.0 (documents 2021.3 LTS or later). Fallback: 6000.0 LTS.
+### D9. Unity version
+**Unity 6000.3.29f1 (Unity 6.3 LTS)**, URP 2D template, Android (SDK/NDK/OpenJDK) + WebGL modules, created
+with the Unity CLI (`unity projects create --template 2d --no-cloud`). Why: the brief asks for the LTS the
+Solana Unity SDK builds on Android. The SDK documents "2021.3 LTS or later", and 2022.3 isn't offered by
+the CLI any more, so we use the newest LTS. Fallback: 6000.0 LTS if Android/Gradle breaks (spike 4 decides).
+Solana Unity SDK pinned to `main` @ `bd0d30f` (1.3.0, includes Mobile Wallet Adapter v2 for Seeker; last
+tag v1.2.9 lacks it). Not linked to Unity Cloud: identity is a device guest profile + Solana wallet, and
+no Unity paid services are used. Packages added: Solana SDK, Cinemachine 3.1.7; Pipeline (agent control) came with create.
 
 ### D10. Phase 1 choices
 - **Crates live inside the Raid account** (`Raid.crates`, positions + opened flag), not separate Crate PDAs. Contents are in the private `RaidSecret`. Fewer accounts to delegate.
