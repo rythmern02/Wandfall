@@ -18,3 +18,12 @@ The Warehouse uses the 1K diffuse textures. Both source assets are distributed u
 Dead Drop's wizard robe, hood, crest, and wand are original. The rig and six locomotion clips
 are adapted from **SWAT** by Quaternius, released under CC0 1.0. The source outfit and prop meshes
 were removed during conversion. [Asset and license](https://poly.pizza/m/Btfn3G5Xv4)
+
+
+## Moonroot Grove
+
+The hollow tree, foliage, slate barriers, lanterns, glyphs, and atmosphere shaders are original
+procedural art. The three environment texture maps come from Poly Haven under CC0.
+
+- **Forest Ground 01** by Rob Tuytel, diffuse. [Asset and license](https://polyhaven.com/a/forrest_ground_01)
+- **Jolcham Oak Bark 01** by Charlotte Baglioni, diffuse and GL normal. [Asset and license](https://polyhaven.com/a/jolcham_oak_bark_01)

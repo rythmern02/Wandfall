@@ -103,3 +103,8 @@ no Unity paid services are used. Packages added: Solana SDK, Cinemachine 3.1.7; 
 - The firing slots keep the same range, rate, and damage and are displayed as **Spark Wand**, **Scatter Wand**, and **Beam Staff**. **Flash** is the spell name for the existing flashbang utility. Hidden bags, VRF, and Collector logic remain the raid's primary MagicBlock mechanics.
 - Approved Ward design: one charge per raid, valid for six seconds or one incoming damage event. It absorbs one player cast or one storm damage event, including all damage from a single Scatter volley. It does not stop a Collector catch. A successful extraction may unlock cosmetics only.
 - The Unity practice scene presents the six-second, one-use Ward. Live damage blocking still needs authoritative player state, a compatible rollout for existing devnet accounts, and tests. Win cosmetic unlocks are pending. Veil is deferred and the Revealing Charm is outside this pass.
+
+
+### D15. Moonroot Grove (22 Nov)
+- The Moonroot Grove environment replaces the Warehouse visuals on its existing 64×64 raid grid. The two blocked cover blocks at x=24–25, rows 29–30 and 34–35, are the hollow tree's buttresses. Rows 31–33 remain open through the lit chamber. The tree roof provides camera collision above the playable floor.
+- The forest changes presentation only. The onchain map, cover and door states, spawns, cache slots, exits, and damage rules use their existing data. The practice start is placed west of the hollow so players can find the chamber immediately.

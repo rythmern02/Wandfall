@@ -15,7 +15,7 @@ namespace DeadDrop.EditorTools
         public const string Path = "Assets/DeadDrop/Data/Warehouse.unity";
         const string Data = "Assets/DeadDrop/Data/";
 
-        [MenuItem("Dead Drop/Generate Warehouse")]
+        [MenuItem("Dead Drop/Generate Moonroot Grove")]
         public static void Generate()
         {
             var previous = SceneManager.GetActiveScene();
@@ -37,17 +37,17 @@ namespace DeadDrop.EditorTools
 
         static void BuildScene()
         {
-            var map = new GameObject("Warehouse").AddComponent<WarehouseMap>();
+            var map = new GameObject("Raid terrain").AddComponent<WarehouseMap>();
             var signal = MaterialAsset("Warehouse Signal", true);
             map.Configure(AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "warehouse.json"),
-                MaterialAsset("Warehouse Surface", false), signal,
-                AssetDatabase.LoadAssetAtPath<Texture2D>(Data + "Textures/concrete_floor_worn_001_diff_1k.jpg"),
-                AssetDatabase.LoadAssetAtPath<Texture2D>(Data + "Textures/concrete_diff_1k.jpg"));
+                MaterialAsset("Warehouse Surface", false), signal, ForestMaterial("Moonroot Atmosphere", "MoonrootMist"),
+                ForestTexture("forest-floor.jpg"), ForestTexture("oak-bark.jpg"), ForestTexture("oak-normal.jpg", normal: true));
 
             var camera = new GameObject("Main Camera").AddComponent<Camera>();
             camera.tag = "MainCamera";
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color32(97, 104, 142, 255);
+            camera.clearFlags = CameraClearFlags.Skybox;
+            camera.backgroundColor = new Color32(46, 69, 80, 255);
+            RenderSettings.skybox = ForestMaterial("Moonroot Sky", "MoonrootSky");
             camera.nearClipPlane = .06f;
             camera.farClipPlane = 125;
             camera.gameObject.AddComponent<AudioListener>();
@@ -75,26 +75,26 @@ namespace DeadDrop.EditorTools
                 DampingFromCollision = .2f,
             };
 
-            var sun = new GameObject("Afternoon sun").AddComponent<Light>();
+            var sun = new GameObject("Canopy moonlight").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color32(255, 206, 150, 255);
-            sun.intensity = 2.18f;
+            sun.color = new Color32(185, 214, 255, 255);
+            sun.intensity = 1.38f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .8f;
-            sun.transform.rotation = Quaternion.Euler(34, -128, 0);
+            sun.shadowStrength = .73f;
+            sun.transform.rotation = Quaternion.Euler(36, -58, 0);
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color32(161, 177, 221, 255);
-            RenderSettings.ambientEquatorColor = new Color32(122, 127, 165, 255);
-            RenderSettings.ambientGroundColor = new Color32(92, 79, 65, 255);
+            RenderSettings.ambientSkyColor = new Color32(149, 187, 192, 255);
+            RenderSettings.ambientEquatorColor = new Color32(98, 119, 130, 255);
+            RenderSettings.ambientGroundColor = new Color32(72, 87, 71, 255);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = camera.backgroundColor;
-            RenderSettings.fogDensity = .017f;
+            RenderSettings.fogDensity = .035f;
 
-            var volume = new GameObject("Warehouse grade").AddComponent<Volume>();
+            var volume = new GameObject("Moonroot color grade").AddComponent<Volume>();
             volume.isGlobal = true;
-            const string profilePath = Data + "Warehouse Grade.asset";
+            const string profilePath = Data + "Forest/Moonroot Grade.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
             if (profile == null)
             {
@@ -104,9 +104,19 @@ namespace DeadDrop.EditorTools
                 tone.mode.Override(TonemappingMode.Neutral);
                 AssetDatabase.AddObjectToAsset(tone, profile);
                 var colors = profile.Add<ColorAdjustments>();
-                colors.contrast.Override(7);
-                colors.saturation.Override(-6);
+                colors.contrast.Override(9);
+                colors.saturation.Override(5);
+                colors.postExposure.Override(.14f);
                 AssetDatabase.AddObjectToAsset(colors, profile);
+                var bloom = profile.Add<Bloom>();
+                bloom.threshold.Override(1.03f);
+                bloom.intensity.Override(.35f);
+                bloom.scatter.Override(.68f);
+                AssetDatabase.AddObjectToAsset(bloom, profile);
+                var vignette = profile.Add<Vignette>();
+                vignette.intensity.Override(.24f);
+                vignette.smoothness.Override(.61f);
+                AssetDatabase.AddObjectToAsset(vignette, profile);
                 EditorUtility.SetDirty(profile);
             }
             volume.sharedProfile = profile;
@@ -119,6 +129,32 @@ namespace DeadDrop.EditorTools
             var client = new GameObject("Raid client").AddComponent<RaidClient>();
             var operatorAssets = OperatorAssets.Load();
             client.Configure(map, pivot, rig, operatorAssets.model, operatorAssets.controller, signal);
+        }
+
+        static Texture2D ForestTexture(string name, bool normal = false)
+        {
+            string path = Data + "Forest/" + name;
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new System.InvalidOperationException("Missing forest texture " + path);
+            var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            if (importer.textureType != type || importer.maxTextureSize != 1024 || importer.anisoLevel != 4)
+            {
+                importer.textureType = type;
+                importer.maxTextureSize = 1024;
+                importer.anisoLevel = 4;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static Material ForestMaterial(string name, string shader)
+        {
+            string path = Data + "Forest/" + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            material = new Material(AssetDatabase.LoadAssetAtPath<Shader>(Data + "Forest/" + shader + ".shader"));
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
 
         static Material MaterialAsset(string name, bool emissive)

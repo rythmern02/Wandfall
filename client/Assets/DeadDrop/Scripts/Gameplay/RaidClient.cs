@@ -193,7 +193,7 @@ namespace DeadDrop.Gameplay
             partial = Vector2.zero;
             lastTick = Time.realtimeSinceStartupAsDouble;
             overlay.SetPlaying(true);
-            overlay.SetStatus("WAREHOUSE  /  PRACTICE");
+            overlay.SetStatus("MOONROOT GROVE  /  PRACTICE");
             LockCursor();
         }
 
