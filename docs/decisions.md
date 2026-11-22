@@ -70,9 +70,9 @@ Unity 2022.3 LTS + URP 2D + Solana Unity SDK 1.3.0 (documents 2021.3 LTS or late
 
 ### D11. Devnet findings (Phase 1, 22 Nov)
 - Five full raids ran on devnet end to end (records in `docs/raids/`). Crank tick measured 19.84–20.11 Hz. Lobby to live takes 10–24 s (two VRF round trips + delegation). Undelegate + settle takes 7–11 s after the raid ends, against the PRD's 10 s payout target.
-- **The Collector caught every target in Free Play test raids** (bots and scripted players). Changes (built and tested, **deploy pending more devnet SOL**):
+- **The Collector caught every target in Free Play test raids** (bots and scripted players). Changes (deployed 22 Nov, verified in raid 5):
   1. It can only catch during its Lunge, i.e. after the full 2 s lock-on warning. Before this, waking next to a player killed them instantly.
   2. During lock-on it closes in but doesn't step onto the target.
   Further tuning (speed, lunge) waits for human playtests. The PRD signal is over 60% of targets dying = too strong.
-- **Session key can read its own bag.** `join_raid` now takes the session pubkey and `setup_privacy` adds it as a bag member, so the client reads the private bag without a second wallet prompt. Permission rent is prefunded for 2 members. Deploy pending.
-- Upgrading the 854 KB game program needs ~4.4 SOL of buffer rent at once (refunded after).
+- **Session key can read its own bag.** `join_raid` now takes the session pubkey and `setup_privacy` adds it as a bag member, so the client reads the private bag without a second wallet prompt. Permission rent is prefunded for 2 members. Deployed and verified in raid 5: the session key reads its own bag, an outsider gets nothing.
+- Upgrading the 854 KB game program needs ~4.4 SOL of buffer rent at once (refunded after). If the binary grows, run `solana program extend` first (I added 20 KB of headroom).

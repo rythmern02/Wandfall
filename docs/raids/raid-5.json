@@ -1,0 +1,140 @@
+{
+  "raidId": "5",
+  "raid": "AW8d2dqhPgYQ5CCq9LPpcPjDU1wa5w8gF2YGtfBTsSCd",
+  "bagReads": [
+    {
+      "ownSessionKey": "readable",
+      "outsider": "hidden"
+    },
+    {
+      "ownSessionKey": "readable",
+      "outsider": "hidden"
+    }
+  ],
+  "tee": "https://devnet-tee.magicblock.app",
+  "walletApprovalsPerHuman": 1,
+  "timings": {
+    "created": 1.8,
+    "joined": 5.5,
+    "live": 18.5,
+    "ended": 85.2,
+    "undelegated": 90.5,
+    "settled": 95.3
+  },
+  "measuredTickHz": 20.11,
+  "endTick": 1337,
+  "poolTotal": "500000000",
+  "paid": "0",
+  "rolledOver": "500000000",
+  "players": [
+    {
+      "owner": "HaSr5PVgQGKN2M5Rb1NNPSE9Rmu71CzBtZvfD67jFGY8",
+      "bot": false,
+      "status": "dead",
+      "cause": 1,
+      "crates": 0,
+      "kills": 0,
+      "tokenBalance": "990",
+      "txSent": 189,
+      "txFailed": 8,
+      "actions": {
+        "input": 177,
+        "toggle_door": 1,
+        "start_open": 6,
+        "finish_open": 5,
+        "finish_open_err": 2
+      }
+    },
+    {
+      "owner": "4T37mMy76AmDweuEFt5Y3QGTnMoEhVcGntEUNW6BAo1t",
+      "bot": false,
+      "status": "dead",
+      "cause": 1,
+      "crates": 0,
+      "kills": 0,
+      "tokenBalance": "1006.227273",
+      "txSent": 75,
+      "txFailed": 13,
+      "actions": {
+        "input": 60,
+        "start_open": 11,
+        "finish_open": 4,
+        "finish_open_err": 2
+      }
+    },
+    {
+      "owner": "BzkhxgWZ7Pgj7f1oMUPgCabUnRKjyRWkv68tL39PvqiV",
+      "bot": true,
+      "status": "dead",
+      "cause": 3,
+      "crates": 4,
+      "kills": 3,
+      "tokenBalance": "0",
+      "txSent": 568,
+      "txFailed": 8,
+      "actions": {
+        "input": 539,
+        "toggle_door": 3,
+        "fire": 11,
+        "start_open": 9,
+        "finish_open": 6
+      }
+    },
+    {
+      "owner": "Am2FtyyyAsbV8S53D5gnTcYbSVCSLbcCtsaGc8iyrMUe",
+      "bot": true,
+      "status": "dead",
+      "cause": 1,
+      "crates": 1,
+      "kills": 0,
+      "tokenBalance": "0",
+      "txSent": 203,
+      "txFailed": 11,
+      "actions": {
+        "input": 180,
+        "start_open": 5,
+        "finish_open": 6,
+        "fire": 12,
+        "fire_err": 4,
+        "finish_open_err": 1
+      }
+    }
+  ],
+  "kills": [
+    {
+      "tick": 260,
+      "killer": 2,
+      "victim": 1,
+      "cause": 1,
+      "weapon": 0,
+      "bagDropped": false
+    },
+    {
+      "tick": 524,
+      "killer": 2,
+      "victim": 0,
+      "cause": 1,
+      "weapon": 0,
+      "bagDropped": false
+    },
+    {
+      "tick": 589,
+      "killer": 2,
+      "victim": 3,
+      "cause": 1,
+      "weapon": 0,
+      "bagDropped": true
+    },
+    {
+      "tick": 1337,
+      "killer": 255,
+      "victim": 2,
+      "cause": 3,
+      "weapon": 255,
+      "bagDropped": true
+    }
+  ],
+  "collectorPathSamples": 33,
+  "crateCount": 5,
+  "cratesOpened": 5
+}
