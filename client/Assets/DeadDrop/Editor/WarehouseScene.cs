@@ -127,7 +127,7 @@ namespace DeadDrop.EditorTools
             web3.solanaWalletAdapterOptions ??= new SolanaWalletAdapterOptions();
 
             var client = new GameObject("Raid client").AddComponent<RaidClient>();
-            var operatorAssets = OperatorAssets.Load();
+            var operatorAssets = ScholarAssets.Load();
             // [0..3] synthesized cast sounds; [4..7] optional spoken incantations (ElevenLabs clips you drop in
             // Data/Spells/Voice as Torpora / MortisVerbum / LuxHasta / CustosLucis .mp3|.wav|.ogg).
             var effects = System.Array.ConvertAll(new[] { "Spark", "Scatter", "Beam", "Ward" },

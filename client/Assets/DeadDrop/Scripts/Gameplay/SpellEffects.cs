@@ -72,8 +72,10 @@ namespace DeadDrop.Gameplay
             // Custos Lucis: a swarm of silver moon-moths circling the caster (original Dead Drop motif).
             for (int i = 0; i < MothCount; i++)
             {
-                moths[i] = CreateLine("Moon-moth", ward, glows[(int)SpellKind.Ward], .028f, false);
-                moths[i].positionCount = 3;
+                moths[i] = CreateLine("Moon-moth", ward, glows[(int)SpellKind.Ward], .05f, false);
+                moths[i].positionCount = 5;
+                moths[i].widthCurve = new AnimationCurve(new Keyframe(0, .2f), new Keyframe(.25f, 1), new Keyframe(.5f, .35f),
+                    new Keyframe(.75f, 1), new Keyframe(1, .2f));
             }
             wardLight = new GameObject("Custos Lucis light").AddComponent<Light>();
             wardLight.transform.SetParent(ward, false);
@@ -153,9 +155,9 @@ namespace DeadDrop.Gameplay
                             if (i > 0)
                             {
                                 // Tendrils coil around the jet and flare out toward the target (it's short-range).
-                                float coil = along * Mathf.PI * 6 + i * Mathf.PI * .5f;
-                                float flare = .08f + .32f * along;
-                                point += (right * Mathf.Cos(coil) + Vector3.up * Mathf.Sin(coil)) * flare * envelope * 1.6f;
+                                float coil = along * Mathf.PI * 7 + i * Mathf.PI * .5f;
+                                float flare = .05f + .11f * along;
+                                point += (right * Mathf.Cos(coil) + Vector3.up * Mathf.Sin(coil)) * flare * envelope;
                             }
                             break;
                         case SpellKind.Beam:
@@ -198,10 +200,12 @@ namespace DeadDrop.Gameplay
                     var c = new Vector3(Mathf.Cos(t) * radius, .35f * Mathf.Sin(t * 1.9f + i), Mathf.Sin(t) * radius);
                     var forward = new Vector3(-Mathf.Sin(t), 0, Mathf.Cos(t));
                     var side = Vector3.Cross(Vector3.up, forward);
-                    float flap = .07f + .06f * Mathf.Sin((float)now * 22 + i);
-                    moths[i].SetPosition(0, c + side * .09f + Vector3.up * flap);
-                    moths[i].SetPosition(1, c);
-                    moths[i].SetPosition(2, c - side * .09f + Vector3.up * flap);
+                    float flap = .06f * Mathf.Sin((float)now * 22 + i);
+                    moths[i].SetPosition(0, c + side * .13f + Vector3.up * flap * 1.6f - forward * .03f);
+                    moths[i].SetPosition(1, c + side * .065f + Vector3.up * flap + forward * .03f);
+                    moths[i].SetPosition(2, c);
+                    moths[i].SetPosition(3, c - side * .065f + Vector3.up * flap + forward * .03f);
+                    moths[i].SetPosition(4, c - side * .13f + Vector3.up * flap * 1.6f - forward * .03f);
                 }
             }
         }

@@ -79,9 +79,6 @@ namespace DeadDrop.Gameplay
             static readonly int Idle = Animator.StringToHash("Base Layer.Idle_Neutral");
             static readonly int Walk = Animator.StringToHash("Base Layer.Walk");
             static readonly int Run = Animator.StringToHash("Base Layer.Run");
-            static readonly int Back = Animator.StringToHash("Base Layer.Run_Back");
-            static readonly int Left = Animator.StringToHash("Base Layer.Run_Left");
-            static readonly int Right = Animator.StringToHash("Base Layer.Run_Right");
             static readonly int StrideRate = Animator.StringToHash("StrideRate");
             static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
@@ -142,17 +139,19 @@ namespace DeadDrop.Gameplay
                 float dt = Time.unscaledDeltaTime;
                 var measured = dt > 0 ? Vector3.ClampMagnitude((point - root.position) / dt, 8) : Vector3.zero;
                 velocity = teleport ? Vector3.zero : Vector3.Lerp(velocity, measured, 1 - Mathf.Exp(-dt * 12));
-                root.SetPositionAndRotation(point, rotation);
 
+                // Free Fire-style facing: the body turns toward where it's moving, and snaps to the aim
+                // while casting. The authoritative aim (rotation) still drives spells and the camera.
                 float speed = velocity.magnitude;
-                var localVelocity = Quaternion.Inverse(rotation) * velocity;
+                bool casting = Time.realtimeSinceStartupAsDouble - gesture.LastCast < .7;
+                var facing = rotation;
+                var flat = new Vector3(velocity.x, 0, velocity.z);
+                if (speed > .6f && !casting && flat.sqrMagnitude > .01f) facing = Quaternion.LookRotation(flat);
+                var turned = teleport ? facing : Quaternion.Slerp(root.rotation, facing, 1 - Mathf.Exp(-dt * (casting ? 20 : 11)));
+                root.SetPositionAndRotation(point, turned);
+
                 int next = Idle;
-                if (speed > .18f)
-                {
-                    if (Mathf.Abs(localVelocity.x) > Mathf.Abs(localVelocity.z)) next = localVelocity.x < 0 ? Left : Right;
-                    else if (localVelocity.z < 0) next = Back;
-                    else next = speed > (animationState == Run ? 4.4f : 4.8f) ? Run : Walk;
-                }
+                if (speed > .18f) next = speed > (animationState == Run ? 4.4f : 4.8f) ? Run : Walk;
                 animator.SetFloat(StrideRate, Mathf.Clamp(speed / (next == Walk ? 4 : 6), .45f, 1.3f));
                 if (next == animationState) return;
                 animationState = next;
@@ -754,7 +753,7 @@ namespace DeadDrop.Gameplay
             Layout.U16(raidState, Layout.RaidRules + Layout.RuleWeaponStats + spell * Layout.WeaponStatsSize + 3) * .01f;
 
         static Vector3 CastOrigin(Vector3 position, Quaternion aim) =>
-            position + Vector3.up * 1.18f + aim * new Vector3(.34f, 0, .5f);
+            position + Vector3.up * 1.42f + aim * new Vector3(-.3f, 0, .62f); // wand tip, left hand (cast animation)
 
         static Vector3 TraceEnd(Vector3 origin, Vector3 direction, float range) =>
             Physics.Raycast(origin, direction, out var hit, range) ? hit.point : origin + direction * range;

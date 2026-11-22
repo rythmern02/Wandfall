@@ -169,7 +169,7 @@ namespace DeadDrop.Gameplay
             recharge.gameObject.SetActive(visible && Application.isMobilePlatform);
             if (!visible) SetWarning(null, false, 0);
             if (controls != null)
-                controls.text = "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   1–3 SELECT   /   " +
+                controls.text = "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   1–2 SELECT   /   " +
                     (visible ? "E INTERACT   /   B BAG   /   R RECHARGE" : "Q CUSTOS LUCIS");
         }
 

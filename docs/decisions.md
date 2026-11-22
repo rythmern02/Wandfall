@@ -108,3 +108,18 @@ no Unity paid services are used. Packages added: Solana SDK, Cinemachine 3.1.7; 
 ### D15. Moonroot Grove (22 Nov)
 - The Moonroot Grove environment replaces the Warehouse visuals on its existing 64×64 raid grid. The two blocked cover blocks at x=24–25, rows 29–30 and 34–35, are the hollow tree's buttresses. Rows 31–33 remain open through the lit chamber. The tree roof provides camera collision above the playable floor.
 - The forest changes presentation only. The onchain map, cover and door states, spawns, cache slots, exits, and damage rules use their existing data. The practice start is placed west of the hollow so players can find the chamber immediately.
+
+### D13. Original spells and the Veil Scholar (22 Nov)
+- **Not used:** Harry Potter names, film audio or Hogwarts look. You asked for "Expecto Patronum / Stupify / Avada Kedavra" with film clips (the MP3 metadata shows Zedge downloads; one is titled "Voldemort_Harry") and a Hogwarts uniform. Those are Warner Bros./Wizarding World IP and copyrighted recordings. A hackathon entry is still public (video, WebGL, repo), most submission terms require rights to all content, and the brief bans existing IP. So: original names, voices and uniform, same three roles.
+- **Spells (protocol slots unchanged):**
+  - **Torpora** (slot 0, starting spell, pistol stats): crimson stunning bolt.
+  - **Mortis Verbum** (slot 1, crate spell, shotgun stats): emerald death curse, devastating up close.
+  - **Custos Lucis** (Ward ability / onchain Flashbang item): silver guardian of moon-moths that drives the Collector back.
+  - Slot 2 (rifle, "Lux Hasta") never drops in R0 (`extra_chance_pct` rifle = 0) and is hidden from the spell bar.
+- **Voices:** your own ElevenLabs clips of the three incantations. Use a stock or designed voice, never an imitation of a real actor. Drop them in `client/Assets/DeadDrop/Data/Spells/Voice/` as `Torpora`, `MortisVerbum`, `CustosLucis` (`.mp3`/`.wav`/`.ogg`). The scene generator wires them in; they play on top of the synthesized cast sound. Note the ElevenLabs plan licence (free = non-commercial with attribution) in `client/ASSET_LICENSES.md`.
+- **Character: the Veil Scholar**, a Veil Academy student in a midnight + silver uniform: white shirt, charcoal V-neck, striped tie, open midnight robe with silver trim and bell sleeves, silver-lined hood, original moon crest, wand.
+  - Body, face, eyes and hair: Quaternius Universal Base Characters (CC0, free Standard pack: Superhero male, light skin, Simple Parted hair).
+  - Animations: Quaternius Universal Animation Library (CC0), retargeted in Blender by baking world-space rotations (the two rigs differ in some rest orientations).
+  - Built by `tools/art/veil_scholar.py`; 19,041 triangles.
+  - The real `Spell_Simple_Shoot` cast animation plays on an upper-body layer. The body turns toward movement (no strafe clips in the free pack) and snaps to aim while casting.
+- **Not yet:** a younger "Teen" body (only in the paid Source pack; I'd ask first), a female Scholar, and cloth simulation.

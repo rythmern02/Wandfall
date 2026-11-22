@@ -1,6 +1,6 @@
 # Dead Drop: status and where to continue
 
-**Last updated:** 22 Nov 2026, Phase 2 complete. Keep this file current at the end of every work session.
+**Last updated:** 22 Nov 2026, Phase 2 complete + original spells and the Veil Scholar character (D13). Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -25,6 +25,7 @@
 
 ## Next steps, in order
 
+0. **Drop in your ElevenLabs voice clips** for Torpora, Mortis Verbum and Custos Lucis (`client/Assets/DeadDrop/Data/Spells/Voice/`, see D13), then run **Dead Drop → Generate Moonroot Grove**.
 1. **Phase 3:** human playtests of Moonroot Grove, combat feedback, sound and input tuning, and a raid results and requeue flow. Include randomized dual-slot spell swaps and each consumable in playtest coverage.
 2. Roll out Ward with compatible authoritative state and tests, then connect cosmetic-only rewards to confirmed extraction.
 3. Test Android on a real phone / Seeker, including Mobile Wallet Adapter identity. Verify a browser-wallet join on the WebGL build.
@@ -60,6 +61,7 @@
   - `Assets/DeadDrop/Spikes/Spike5.cs`: the working one-approval + session-input flow (reference for RaidNet).
   - `Assets/DeadDrop/Data/warehouse.json`: map, doors, crate spots, exits, spawns, waypoints, nav tables.
   - `Assets/DeadDrop/Data/Warehouse.unity`: generated Moonroot Grove build entry scene. Open it and choose **Practice Spells** to play offline. Walk straight toward the warm lanterns to enter the hollow. The **Dead Drop → Generate Moonroot Grove** menu recreates the scene.
+  - `Assets/DeadDrop/Editor/ScholarAssets.cs` + `Data/Scholar/`: the Veil Scholar model, URP materials, animator (Idle/Walk/Run + upper-body Cast layer). Rebuild the model with `tools/art/veil_scholar.py` (needs the two Quaternius CC0 packs; see the script header).
   - `Assets/DeadDrop/Scripts/Gameplay/`: code-built Moonroot Grove, same ground-plane box collision as Rust, Cinemachine shoulder camera, movement and aiming, and the Free Play UI. Map cm `(x, y)` maps to Unity metres `(x / 100, 0, -y / 100)`.
   - `Assets/DeadDrop/Scripts/Chain/RaidNet.cs`: one transaction for join and session creation, Private ER websocket subscriptions including the local player's private bag, and a single account snapshot per subscription to close the initial-state race.
   - In Free Play, use **E** or the contextual button to open a nearby relic or start extraction at an open exit. The HUD shows the authoritative countdown, six-slot bag, health, armour, and raid clock.
@@ -161,7 +163,7 @@ unity command console status --project-path client          # compile / console 
 - Real Seeker / Android phone check needed (the emulator can't do Seed Vault). The app needs its own MWA identity URI + Digital Asset Links before the Seeker build (sample shows "Verification failed").
 - The session key lives in memory only; closing the app mid-raid needs a re-approval.
 - iOS possible (Xcode 26.2 installed), but R2 scope. Not started.
-- Art: the outdoor raid takes place in Moonroot Grove. **Practice Spells** offers Spark Wand, Scatter Wand and Beam Staff through buttons or 1–3, plus a six-second, single-use Ward preview. Live casts follow the equipped loadout and use 5° client aim assist. Remote Spark delivery passed in raid #14. Live Ward and extraction cosmetics are pending. Asset sources are tracked in `client/ASSET_LICENSES.md`.
+- Art: the outdoor raid takes place in Moonroot Grove. The player is the **Veil Scholar** (Quaternius CC0 body/face/hair + original Veil Academy uniform, `tools/art/veil_scholar.py`, 19k tris) with the library's real cast animation on an upper-body layer. **Practice Spells** offers **Torpora** (1) and **Mortis Verbum** (2), plus **Custos Lucis** (Q, six-second single-use guardian preview). Slot 2 (rifle) is hidden because it never drops in R0. Spoken incantations wait for your ElevenLabs clips. Live casts follow the equipped loadout and use 5° client aim assist. Remote Spark delivery passed in raid #14. Live Ward and extraction cosmetics are pending. Asset sources are tracked in `client/ASSET_LICENSES.md`.
 - The pinned SDK requires WebGL to be the active Unity target when building WebGL. The SDK then imports the wallet UI prefabs and xNFT template automatically. Those generated copies are gitignored.
 - The current prototype starts a new session from the title screen. A raid results flow and requeue are still due.
 
