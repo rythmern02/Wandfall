@@ -1,6 +1,12 @@
 {
     "name": "DeadDrop.Runtime",
-    "references": ["com.solana.unity_sdk", "UniTask"],
+    "references": [
+        "com.solana.unity_sdk",
+        "UniTask",
+        "Unity.InputSystem",
+        "Unity.Cinemachine",
+        "Unity.ugui"
+    ],
     "allowUnsafeCode": false,
     "autoReferenced": true
 }

@@ -41,7 +41,12 @@ namespace DeadDrop.Chain
     {
         public const int ConfigRaidsCreated = 219;
         public const int RaidState = 49, RaidPlayerCount = 227, RaidPlayers = 228, RaidLootReady = 518, RaidTick = 664;
+        public const int RaidMode = 48, RaidRules = 83, RaidCrateCount = 532, RaidCrates = 533, RaidExits = 653, RaidDoors = 741;
+        public const int RuleTickMs = 8, RuleExitsOpenTick = 21, RuleWalkSpeed = 28, RuleSprintSpeed = 30;
+        public const int MaxPlayers = 8, MaxCrates = 10;
+        public const int PlayerAimX = 83, PlayerAimY = 85;
         public const int PlayerStatus = 74, PlayerX = 75, PlayerY = 79, PlayerLastCounter = 103;
+        public static ushort U16(byte[] d, int o) => BitConverter.ToUInt16(d, o);
         public static ulong U64(byte[] d, int o) => BitConverter.ToUInt64(d, o);
         public static uint U32(byte[] d, int o) => BitConverter.ToUInt32(d, o);
         public static int I32(byte[] d, int o) => BitConverter.ToInt32(d, o);

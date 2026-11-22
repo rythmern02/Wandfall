@@ -108,23 +108,18 @@ namespace DeadDrop.EditorTools
             Debug.Log($"[DeadDrop] custom main gradle template enabled ({GradleTemplate})");
         }
 
-        static string[] Scenes()
-        {
-            // Spike 4: the SDK wallet sample scene(s) first. The game scenes take over in Phase 2.
-            var sampleScenes = AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Samples" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).ToArray();
-            var own = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
-            return sampleScenes.Length > 0 ? sampleScenes : own;
-        }
-
         static void Build(BuildTarget target, string output)
         {
-            Setup();
-            var scenes = Scenes();
+            ConfigurePlayer();
+            if (target == BuildTarget.Android) EnableCustomGradleTemplate();
+            if (!File.Exists(WarehouseScene.Path)) WarehouseScene.Generate();
+            var scenes = new[] { WarehouseScene.Path };
             Debug.Log($"[DeadDrop] building {target} -> {output} scenes: {string.Join(", ", scenes)}");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = output, target = target, options = BuildOptions.None });
             var s = report.summary;
             Debug.Log($"[DeadDrop] build {s.result}: {s.totalSize / (1024 * 1024)} MB, {s.totalErrors} errors, {s.totalTime.TotalSeconds:F0}s");
             if (Application.isBatchMode) EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
+            else if (s.result != BuildResult.Succeeded) throw new BuildFailedException($"Dead Drop {target} build {s.result}.");
         }
 
         static string ArgOutput(string fallback)

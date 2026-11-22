@@ -1,0 +1,145 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+
+namespace DeadDrop.Gameplay
+{
+    sealed class RaidOverlay
+    {
+        static readonly Color Ink = new Color32(13, 24, 28, 235);
+        static readonly Color White = new Color32(231, 237, 229, 255);
+        static readonly Color Mint = new Color32(101, 228, 203, 255);
+
+        readonly RectTransform lobby, hud, stick;
+        readonly UnityEngine.UI.Text status;
+        readonly UnityEngine.UI.Button play, practice;
+        readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        public RaidOverlay(Transform parent, Action join, Action preview)
+        {
+            var canvasObject = new GameObject("Raid overlay", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler),
+                typeof(UnityEngine.UI.GraphicRaycaster));
+            canvasObject.transform.SetParent(parent, false);
+            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasObject.GetComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.matchWidthOrHeight = .5f;
+            if (EventSystem.current == null)
+            {
+                var events = new GameObject("Input events", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                events.transform.SetParent(parent, false);
+                events.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+            }
+
+            RectTransform canvas = (RectTransform)canvasObject.transform;
+            var badge = Panel(canvas, "Status strip", new Vector2(0, 1), new Vector2(1, 1),
+                new Vector2(24, -24), new Vector2(-24, -74), Ink);
+            status = Label(badge, "FREE PLAY  /  DEVNET", 17, Mint, TextAnchor.MiddleLeft);
+            status.rectTransform.offsetMin = new Vector2(18, 0);
+
+            lobby = Panel(canvas, "Lobby", new Vector2(0, .5f), new Vector2(0, .5f),
+                new Vector2(24, 132), new Vector2(425, -151), Ink);
+            var eyebrow = LabelAt(lobby, "WAREHOUSE", 18, Mint, 22, -22, 350, 28);
+            eyebrow.fontStyle = FontStyle.Bold;
+            var heading = LabelAt(lobby, "DEAD DROP", 54, White, 20, -51, 375, 72);
+            heading.fontStyle = FontStyle.Bold;
+            play = Button(lobby, "PLAY FREE RAID", 21, -142, 357, 54, Mint, Ink, join);
+            practice = Button(lobby, "PRACTICE MOVEMENT", 21, -207, 357, 51,
+                new Color32(43, 65, 68, 255), White, preview);
+
+            hud = Rect(canvas, "Movement HUD", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var centre = Vector2.one * .5f;
+            Panel(hud, "Reticle horizontal", centre, centre, new Vector2(-7, 1), new Vector2(7, -1), White);
+            Panel(hud, "Reticle vertical", centre, centre, new Vector2(-1, 7), new Vector2(1, -7), White);
+            stick = Panel(hud, "Stick feedback", new Vector2(0, 0), new Vector2(0, 0),
+                new Vector2(85, 124), new Vector2(109, 100), Mint);
+            if (!Application.isMobilePlatform)
+            {
+                var guide = Rect(hud, "Controls", Vector2.zero, new Vector2(1, 0), new Vector2(24, 46), new Vector2(-24, 18));
+                Label(guide, "WASD MOVE     /     SHIFT SPRINT     /     MOUSE AIM     /     ESC RELEASE CURSOR",
+                    15, White, TextAnchor.MiddleLeft);
+            }
+            SetPlaying(false);
+            SetStick(false, Vector2.zero);
+        }
+
+        public void SetStatus(string value)
+        {
+            if (status.text != value) status.text = value;
+        }
+
+        public void SetBusy(bool busy) => play.interactable = practice.interactable = !busy;
+
+        public void SetPlaying(bool playing)
+        {
+            lobby.gameObject.SetActive(!playing);
+            hud.gameObject.SetActive(playing);
+        }
+
+        public void SetStick(bool visible, Vector2 direction)
+        {
+            if (stick.gameObject.activeSelf != visible) stick.gameObject.SetActive(visible);
+            if (visible) stick.anchoredPosition = new Vector2(97, 112) + direction * 31;
+        }
+
+        UnityEngine.UI.Text LabelAt(RectTransform parent, string value, int size, Color color,
+            float x, float y, float w, float h)
+        {
+            var upperLeft = new Vector2(0, 1);
+            var frame = Rect(parent, value, upperLeft, upperLeft, new Vector2(x, y), new Vector2(x + w, y - h));
+            return Label(frame, value, size, color, TextAnchor.MiddleLeft);
+        }
+
+        UnityEngine.UI.Button Button(RectTransform parent, string title, float x, float y, float w, float h,
+            Color background, Color foreground, Action run)
+        {
+            var upperLeft = new Vector2(0, 1);
+            var frame = Panel(parent, title, upperLeft, upperLeft,
+                new Vector2(x, y), new Vector2(x + w, y - h), background);
+            var image = frame.GetComponent<UnityEngine.UI.Image>();
+            image.raycastTarget = true;
+            var button = frame.gameObject.AddComponent<UnityEngine.UI.Button>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(() => run());
+            Label(frame, title, 20, foreground, TextAnchor.MiddleCenter).fontStyle = FontStyle.Bold;
+            return button;
+        }
+
+        UnityEngine.UI.Text Label(RectTransform parent, string value, int size, Color color, TextAnchor alignment)
+        {
+            var frame = Rect(parent, "Label", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var label = frame.gameObject.AddComponent<UnityEngine.UI.Text>();
+            label.font = font;
+            label.fontSize = size;
+            label.color = color;
+            label.alignment = alignment;
+            label.text = value;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        static RectTransform Panel(RectTransform parent, string name, Vector2 min, Vector2 max, Vector2 topLeft,
+            Vector2 bottomRight, Color color)
+        {
+            var frame = Rect(parent, name, min, max, topLeft, bottomRight);
+            var image = frame.gameObject.AddComponent<UnityEngine.UI.Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return frame;
+        }
+
+        static RectTransform Rect(RectTransform parent, string name, Vector2 min, Vector2 max,
+            Vector2 topLeft, Vector2 bottomRight)
+        {
+            var frame = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            frame.SetParent(parent, false);
+            frame.anchorMin = min;
+            frame.anchorMax = max;
+            frame.offsetMin = new Vector2(topLeft.x, bottomRight.y);
+            frame.offsetMax = new Vector2(bottomRight.x, topLeft.y);
+            return frame;
+        }
+    }
+}

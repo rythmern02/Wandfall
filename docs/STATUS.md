@@ -1,6 +1,6 @@
 # Dead Drop: status and where to continue
 
-**Last updated:** 22 Nov 2026, end of session 1. Keep this file current at the end of every work session.
+**Last updated:** 22 Nov 2026, Unity Warehouse movement pass. Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -9,7 +9,7 @@
 |---|---|
 | 0. Risk spikes | ✅ All 6 passed. Spikes 4 and 5 passed in the Android emulator (MWA connect + sign; 1 approval → 50/50 session-signed inputs). **One real phone / Seeker check still owed** |
 | 1. Programs | ✅ Done. Both programs on devnet; 8 raids run (7 settled end to end, 1 empty lobby cancelled) |
-| 2. Unity client | 🟡 **Next.** URP 3D project exists, with chain code for join / session / input. No game scene yet |
+| 2. Unity client | 🟡 Warehouse and third-person movement verified in Unity Play Mode. Devnet lobby, rollup subscriptions and prediction implemented. Two-client movement verification in progress |
 | 3. Game feel | ⏳ Not started |
 | 4. Bots, private lobbies, spectating | 🟡 Bots exist as TS scripts (`tools/bots`), not in Unity. Private lobbies work onchain (raid #4) |
 | 5. Demo + submission | ⏳ Not started |
@@ -25,16 +25,11 @@
 
 ## Next steps, in order
 
-1. **Phase 2: Unity client (grey boxes first).**
-   1. Generate the 3D Warehouse scene from `client/Assets/DeadDrop/Data/warehouse.json`: 3 m walls, doors, crate spots, exits (editor script, reproducible).
-   2. Third-person character controller + Cinemachine camera. Left stick moves (past 80% = sprint), right side aims and fires. 5° aim assist.
-   3. **RaidNet:** send `input` at 20 Hz signed by the session key. Use account **subscriptions** (not polling) on the Private ER for the raid + all PlayerStates.
-   4. **Netcode (PRD):** predict your own movement, show others 100 ms behind (interpolate the last two snapshots), reconcile when off by more than 0.3 m.
-   5. Lobby flow: Play → Free Play lobby → one wallet approval (session + join) → raid.
-   6. **Milestone:** two clients (two emulators, or emulator + WebGL) moving on one map through the rollup.
-2. Real phone / Seeker check of the APK + wallet.
-3. Phase 2 continued: shooting (`fire`), crates (`start_open` / `finish_open`), extraction, storm, Collector visuals, HUD, minimap.
-4. Phase 3 feel, Phase 4 bots in Unity / private lobby UI / spectator, Phase 5 README + demo.
+1. **Phase 2 milestone:** verify two independent Unity clients moving in one devnet raid. Start the two-player keeper with `npx tsx keeper/unity.ts` from `tools/`. Use two separately funded devnet wallets. Select **Play Free Raid** on both clients and compare their movement with both PlayerState counters on the Private ER.
+2. Check the Android build on a phone / Seeker, including Mobile Wallet Adapter identity. Check the browser wallet and WebGL controls.
+3. Add shooting and aim assist, crate interaction, extraction, storm, Collector visuals, and the full raid HUD.
+4. Import original or properly licensed free character and environment models. Replace the Warehouse and operator blockout, then measure against the 60 fps mobile target.
+5. Continue with Phase 3 game feel, Phase 4 bots / private lobby UI / spectator, and Phase 5 README + demo.
 
 ## What exists and where
 
@@ -64,6 +59,9 @@
   - `Assets/DeadDrop/Scripts/Chain/TeeAuth.cs`: Private ER auth token signed by the session key.
   - `Assets/DeadDrop/Spikes/Spike5.cs`: the working one-approval + session-input flow (reference for RaidNet).
   - `Assets/DeadDrop/Data/warehouse.json`: map, doors, crate spots, exits, spawns, waypoints, nav tables.
+  - `Assets/DeadDrop/Data/Warehouse.unity`: generated build entry scene. Open it and choose **Practice Movement** to play offline in the Editor. The **Dead Drop → Generate Warehouse** menu recreates the scene.
+  - `Assets/DeadDrop/Scripts/Gameplay/`: code-built Warehouse, same ground-plane box collision as Rust, Cinemachine shoulder camera, movement and aiming, and the Free Play UI. Map cm `(x, y)` maps to Unity metres `(x / 100, 0, -y / 100)`.
+  - `Assets/DeadDrop/Scripts/Chain/RaidNet.cs`: one transaction for join and session creation, Private ER websocket subscriptions, plus a single account snapshot per subscription to close the initial-state race.
 
 ### Docs
 - `docs/prd.md`, `docs/whitepaper.md`: specs (from your PDFs). `docs/map.txt`: the map in ASCII.
@@ -87,11 +85,13 @@ solana program deploy target/deploy/dead_drop_game.so --program-id target/deploy
 npx tsx keeper/raid.ts --players 2 --bots 2                  # full Free Play raid
 npx tsx keeper/raid.ts --players 2 --bots 0 --peaceful --private-no-collector --fee 10   # shows payouts
 npx tsx keeper/raids.ts                                      # list raids
+npx tsx keeper/unity.ts                                      # wait for two Unity wallets, lock, crank, settle
 
 # Unity (CLI: ~/.unity/bin/unity; add it to PATH)
 unity open client && unity status --until-ready --project-path client
 unity command script eval --code 'DeadDrop.EditorTools.DeadDropBuild.Setup();' --timeout 600 --project-path client
 unity command script eval --code 'DeadDrop.EditorTools.DeadDropBuild.BuildAndroidCli();' --timeout 3000 --project-path client
+unity command script eval --code 'DeadDrop.EditorTools.DeadDropBuild.BuildWebGLCli();' --timeout 3000 --project-path client
 unity command console status --project-path client          # compile / console errors
 
 # Android emulator
@@ -106,6 +106,9 @@ unity command console status --project-path client          # compile / console 
 - Crank tick: 19.84–20.11 Hz on devnet. VRF inside the private rollup: 349 ms.
 - One wallet approval per raid (TS and Unity). Raid end → payout: 7–11 s.
 - Unity on emulator: session-signed inputs 50/50; confirm p50 195 ms / p90 294 ms (polling; subscriptions will be faster).
+- Unity Warehouse Play Mode: synthetic sprint moved the operator from X 10.50 m to 62.70 m, stopping at the boundary. A direct wall-slide probe was blocked at X 131 cm. Cinemachine followed the moving operator.
+- Account offsets matched Anchor against devnet raid #5, including the 50 ms tick interval, 400 / 600 cm/s movement rules, crate openings, exit selection, door states and player aim.
+- Rust release suite: 22 tests passed, 2 diagnostic tests ignored. The 10,000-raid loot-conservation test took 76.78 s.
 - Android APK (SDK wallet sample): 55 MB. First IL2CPP build ~7 min, then ~1–2 min.
 
 ## Gotchas learned the hard way
@@ -126,7 +129,7 @@ unity command console status --project-path client          # compile / console 
 - Real Seeker / Android phone check needed (the emulator can't do Seed Vault). The app needs its own MWA identity URI + Digital Asset Links before the Seeker build (sample shows "Verification failed").
 - The session key lives in memory only; closing the app mid-raid needs a re-approval.
 - iOS possible (Xcode 26.2 installed), but R2 scope. Not started.
-- Art: no asset packs chosen or imported yet (`client/ASSET_LICENSES.md` to be created).
+- Art: original Warehouse blockout uses URP materials, a warm directional light, cool fog, and amber and teal markers. Operator mesh and gait are procedural placeholders. Asset sources are tracked in `client/ASSET_LICENSES.md`.
 
 ## Setup already done on this Mac
 
