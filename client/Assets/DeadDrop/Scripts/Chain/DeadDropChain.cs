@@ -29,6 +29,7 @@ namespace DeadDrop.Chain
         static byte[] U64(ulong v) => BitConverter.GetBytes(v); // little-endian on all our targets
         public static PublicKey Config() => Find(Ids.Game, Encoding.UTF8.GetBytes("config"));
         public static PublicKey Raid(ulong id) => Find(Ids.Game, Encoding.UTF8.GetBytes("raid"), U64(id));
+        public static PublicKey RaidLog(PublicKey raid) => Find(Ids.Game, Encoding.UTF8.GetBytes("raid_log"), raid.KeyBytes);
         public static PublicKey Player(PublicKey raid, PublicKey owner) => Find(Ids.Game, Encoding.UTF8.GetBytes("player"), raid.KeyBytes, owner.KeyBytes);
         public static PublicKey Bag(PublicKey raid, PublicKey owner) => Find(Ids.Game, Encoding.UTF8.GetBytes("bag"), raid.KeyBytes, owner.KeyBytes);
         public static PublicKey Pouch(PublicKey raid, PublicKey owner, byte k) => Find(Ids.Game, Encoding.UTF8.GetBytes("pouch"), raid.KeyBytes, owner.KeyBytes, new[] { k });
@@ -44,7 +45,9 @@ namespace DeadDrop.Chain
         public const int RaidMode = 48, RaidRules = 83, RaidCrateCount = 532, RaidCrates = 533, RaidExits = 653, RaidDoors = 741;
         public const int RuleTickMs = 8, RuleExitsOpenTick = 21, RuleWalkSpeed = 28, RuleSprintSpeed = 30;
         public const int MaxPlayers = 8, MaxCrates = 10;
-        public const int PlayerAimX = 83, PlayerAimY = 85;
+        public const int RuleWeaponStats = 47, WeaponStatsSize = 9;
+        public const int PlayerAimX = 83, PlayerAimY = 85, PlayerWeapons = 89, PlayerActive = 91, PlayerAmmo = 92;
+        public const int PlayerReloading = 94, PlayerNextFire = 99;
         public const int PlayerStatus = 74, PlayerX = 75, PlayerY = 79, PlayerLastCounter = 103;
         public static ushort U16(byte[] d, int o) => BitConverter.ToUInt16(d, o);
         public static ulong U64(byte[] d, int o) => BitConverter.ToUInt64(d, o);
@@ -57,6 +60,8 @@ namespace DeadDrop.Chain
     public static class Ix
     {
         static readonly byte[] DiscJoinRaid = { 254, 133, 239, 75, 116, 28, 122, 208 };
+        static readonly byte[] DiscFire = { 42, 28, 236, 248, 254, 215, 141, 181 };
+        static readonly byte[] DiscWeaponAction = { 69, 216, 115, 216, 115, 101, 32, 126 };
         static readonly byte[] DiscInput = { 231, 19, 239, 55, 106, 142, 96, 112 };
         static readonly byte[] DiscCreateSessionV2 = { 223, 233, 108, 7, 65, 194, 235, 38 };
 
@@ -113,6 +118,45 @@ namespace DeadDrop.Chain
                 Data = ms.ToArray(),
             };
         }
+
+        public static TransactionInstruction Cast(PublicKey raid, PublicKey owner, PublicKey session,
+            PublicKey target, uint tick, short aimX, short aimY)
+        {
+            using var bytes = new MemoryStream();
+            using var writer = new BinaryWriter(bytes);
+            writer.Write(DiscFire);
+            writer.Write(tick);
+            writer.Write(aimX);
+            writer.Write(aimY);
+            return new TransactionInstruction
+            {
+                ProgramId = Ids.Game.KeyBytes,
+                Keys = new List<AccountMeta>
+                {
+                    AccountMeta.ReadOnly(session, true),
+                    AccountMeta.ReadOnly(raid, false),
+                    AccountMeta.Writable(Pdas.RaidLog(raid), false),
+                    AccountMeta.Writable(Pdas.Player(raid, owner), false),
+                    target is null ? AccountMeta.ReadOnly(Ids.Game, false) : AccountMeta.Writable(target, false),
+                    AccountMeta.ReadOnly(Pdas.SessionTokenV2(owner, session), false),
+                },
+                Data = bytes.ToArray(),
+            };
+        }
+
+        public static TransactionInstruction SpellFocus(PublicKey raid, PublicKey owner, PublicKey session, bool swap) =>
+            new()
+            {
+                ProgramId = Ids.Game.KeyBytes,
+                Keys = new List<AccountMeta>
+                {
+                    AccountMeta.ReadOnly(session, true),
+                    AccountMeta.ReadOnly(raid, false),
+                    AccountMeta.Writable(Pdas.Player(raid, owner), false),
+                    AccountMeta.ReadOnly(Pdas.SessionTokenV2(owner, session), false),
+                },
+                Data = new List<byte>(DiscWeaponAction) { swap ? (byte)1 : (byte)0 }.ToArray(),
+            };
 
         /// `input(tick, counter, mx, my, sprint, aim_x, aim_y)`, signed by the session key.
         public static TransactionInstruction Input(PublicKey raid, PublicKey owner, PublicKey session, uint tick, ulong counter, short mx, short my, bool sprint, short aimX, short aimY)

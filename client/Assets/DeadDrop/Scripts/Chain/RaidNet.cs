@@ -313,12 +313,21 @@ namespace DeadDrop.Chain
             finally { refreshing = false; }
         }
 
-        public bool TrySend(ulong counter, Vector2Int delta, bool sprint, Vector2Int aim)
+        public bool TrySend(ulong counter, Vector2Int delta, bool sprint, Vector2Int aim) =>
+            Connected && TrySendAction(Ix.Input(raid, owner, session.PublicKey, latestTick, counter,
+                (short)delta.x, (short)delta.y, sprint, (short)aim.x, (short)aim.y));
+
+        public bool TryCast(PublicKey target, Vector2Int aim) =>
+            Connected && TrySendAction(Ix.Cast(raid, owner, session.PublicKey, target, Tick > 2 ? Tick - 2 : 0,
+                (short)aim.x, (short)aim.y));
+
+        public bool TryFocus(bool swap) =>
+            Connected && TrySendAction(Ix.SpellFocus(raid, owner, session.PublicKey, swap));
+
+        bool TrySendAction(TransactionInstruction instruction)
         {
-            if (!Connected || sendsInFlight >= 8) return false;
-            var tx = NewTransaction(session.PublicKey, blockhash,
-                Ix.Input(raid, owner, session.PublicKey, latestTick, counter, (short)delta.x, (short)delta.y,
-                    sprint, (short)aim.x, (short)aim.y));
+            if (sendsInFlight >= 8) return false;
+            var tx = NewTransaction(session.PublicKey, blockhash, instruction);
             tx.Sign(session);
             Send(tx).Forget();
             return true;

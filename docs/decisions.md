@@ -97,3 +97,9 @@ no Unity paid services are used. Packages added: Solana SDK, Cinemachine 3.1.7; 
 - The pinned SDK's NativeWebSocket transport carries `accountSubscribe` for the Raid and each PlayerState on the authenticated Private ER. One HTTP snapshot after each subscription acknowledgement covers data already present at connection time. The account feed drives live state and confirmed input counters.
 - The client discovers a Free Play lobby and sends the bundled join and V2 session transaction through the wallet adapter. The keeper owns lock, delegation, private VRF, crank, and settlement. The Editor has no SDK wallet adapter for its desktop platform, so raid #8 used a temporary Editor test signer and the normal Android wallet path.
 - Unity must switch to WebGL before building WebGL. Building from an Android-active Editor reported an unresolved `UnityEngine.WebGLInput` reference in the pinned SDK. Target switching activates that API and the SDK's WebGL asset exporters. The SDK stays pinned.
+
+
+### D14. Wizard presentation and Ward rules (22 Nov)
+- The firing slots keep the same range, rate, and damage and are displayed as **Spark Wand**, **Scatter Wand**, and **Beam Staff**. **Flash** is the spell name for the existing flashbang utility. Hidden bags, VRF, and Collector logic remain the raid's primary MagicBlock mechanics.
+- Approved Ward design: one charge per raid, valid for six seconds or one incoming damage event. It absorbs one player cast or one storm damage event, including all damage from a single Scatter volley. It does not stop a Collector catch. A successful extraction may unlock cosmetics only.
+- The Unity practice scene presents the six-second, one-use Ward. Live damage blocking still needs authoritative player state, a compatible rollout for existing devnet accounts, and tests. Win cosmetic unlocks are pending. Veil is deferred and the Revealing Charm is outside this pass.

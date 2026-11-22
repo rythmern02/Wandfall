@@ -1,6 +1,6 @@
 # Dead Drop: status and where to continue
 
-**Last updated:** 22 Nov 2026, Unity Warehouse movement pass. Keep this file current at the end of every work session.
+**Last updated:** 22 Nov 2026, Veil Warden wizard pass. Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -9,7 +9,7 @@
 |---|---|
 | 0. Risk spikes | ✅ All 6 passed. Spikes 4 and 5 passed in the Android emulator (MWA connect + sign; 1 approval → 50/50 session-signed inputs). **One real phone / Seeker check still owed** |
 | 1. Programs | ✅ Done. Both programs on devnet; 9 raids run (8 settled end to end, 1 empty lobby cancelled) |
-| 2. Unity client | 🟡 Warehouse and third-person movement verified in Unity Play Mode. Two Unity clients moved in one Private ER raid (#8), which settled on devnet. Final Android APK ran on the emulator; WebGL practice loaded in Chrome |
+| 2. Unity client | 🟡 Warehouse and third-person movement verified in Unity Play Mode. Two Unity clients moved in one Private ER raid (#8), which settled on devnet. Previous Android APK ran on the emulator; the Veil Warden WebGL build loaded in Chrome |
 | 3. Game feel | ⏳ Not started |
 | 4. Bots, private lobbies, spectating | 🟡 Bots exist as TS scripts (`tools/bots`), not in Unity. Private lobbies work onchain (raid #4) |
 | 5. Demo + submission | ⏳ Not started |
@@ -25,10 +25,11 @@
 
 ## Next steps, in order
 
-1. **Phase 2 continued:** add shooting and the 5° aim assist, crate interaction, extraction, storm, Collector visuals, and the full raid HUD.
-2. Test Android on a real phone / Seeker, including Mobile Wallet Adapter identity. Verify a browser-wallet join on the WebGL build.
-3. Import an original or properly licensed free operator rig and environment models. Replace the placeholder gait and measure against the 60 fps mobile target.
-4. Continue with Phase 3 game feel, Phase 4 bots / private lobby UI / spectator, and Phase 5 README + demo.
+1. **Phase 2 continued:** verify Unity wand combat with two devnet players. Add crate interaction, extraction, storm, Collector visuals, and the full raid HUD.
+2. Roll out Ward with compatible authoritative state and tests, then connect cosmetic-only rewards to confirmed extraction.
+3. Test Android on a real phone / Seeker, including Mobile Wallet Adapter identity. Verify a browser-wallet join on the WebGL build.
+4. Measure the rigged wizard and Warehouse scene against the 60 fps mobile target.
+5. Continue with Phase 3 game feel, Phase 4 bots / private lobby UI / spectator, and Phase 5 README + demo.
 
 ## What exists and where
 
@@ -114,6 +115,7 @@ unity command console status --project-path client          # compile / console 
 - Account offsets matched Anchor against devnet raid #5, including the 50 ms tick interval, 400 / 600 cm/s movement rules, crate openings, exit selection, door states and player aim.
 - Rust release suite: 22 tests passed, 2 diagnostic tests ignored. The 10,000-raid loot-conservation test took 76.78 s.
 - Warehouse Android APK: 55.4 MB (55,412,991 bytes) at `client/Builds/Android/DeadDrop.apk`. The final art build launched and accepted touch practice movement on the Android 15 emulator. Real-device performance remains unmeasured.
+- Veil Warden WebGL preview: 30.1 MB, built in 177 s. Open `http://127.0.0.1:8789/WizardWebGL/` and pick **Practice Spells**. Chrome loaded the wizard and practice HUD. Unity Play Mode verified walk, sprint, right strafe, idle, the Spark effect, and Ward expiry with the charge spent. The Android APK still contains the earlier operator blockout.
 - Warehouse WebGL build: 22.8 MB of compressed player files, 225 s for the final build. Entry: `client/Builds/WebGL/index.html`. Serve it over HTTP, for example `python3 -m http.server 8789 --bind 127.0.0.1 --directory client/Builds` and open `http://127.0.0.1:8789/WebGL/`. Chrome rendered the Warehouse and entered practice. Browser-wallet multiplayer remains unverified.
 
 ## Gotchas learned the hard way
@@ -134,7 +136,7 @@ unity command console status --project-path client          # compile / console 
 - Real Seeker / Android phone check needed (the emulator can't do Seed Vault). The app needs its own MWA identity URI + Digital Asset Links before the Seeker build (sample shows "Verification failed").
 - The session key lives in memory only; closing the app mid-raid needs a re-approval.
 - iOS possible (Xcode 26.2 installed), but R2 scope. Not started.
-- Art: the Warehouse uses URP lighting, original gantries and markings, and two 1K CC0 concrete textures. The operator mesh and gait are procedural placeholders. Asset sources are tracked in `client/ASSET_LICENSES.md`.
+- Art: the Warehouse uses violet dusk lighting and the custom Veil Warden rigged costume. **Practice Spells** has Spark Wand and a six-second, single-use Ward preview. Live casts use the existing devnet hit/cooldown rules and 5° client aim assist. Live Ward and extraction cosmetics are pending. Asset sources are tracked in `client/ASSET_LICENSES.md`.
 - The pinned SDK requires WebGL to be the active Unity target when building WebGL. The SDK then imports the wallet UI prefabs and xNFT template automatically. Those generated copies are gitignored.
 - The current prototype starts a new session from the title screen. A raid results flow and requeue are still due.
 

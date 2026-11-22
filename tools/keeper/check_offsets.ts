@@ -17,6 +17,11 @@ import { DeadDrop, loadKeypair, pdas } from "../sdk";
   ok("exits_open_tick", d.readUInt16LE(83 + 21), r.rules.exitsOpenTick);
   ok("walk_cm_s", d.readUInt16LE(83 + 28), r.rules.walkCmS);
   ok("sprint_cm_s", d.readUInt16LE(83 + 30), r.rules.sprintCmS);
+  for (let i = 0; i < r.rules.weapons.length; i++) {
+    const start = 83 + 47 + i * 9;
+    ok(`spell[${i}].cooldown_ticks`, d[start + 2], r.rules.weapons[i].cooldownTicks);
+    ok(`spell[${i}].range_cm`, d.readUInt16LE(start + 3), r.rules.weapons[i].rangeCm);
+  }
   ok("crate_count", d[532], r.crateCount);
   ok("crate[0].spawn", d[533], r.crates[0].spawn);
   ok("crate[0].opened", d[534], Number(r.crates[0].opened));
@@ -33,6 +38,11 @@ import { DeadDrop, loadKeypair, pdas } from "../sdk";
   ok("player.y", p.readInt32LE(79), pd.y);
   ok("player.aim_x", p.readInt16LE(83), pd.aimX);
   ok("player.aim_y", p.readInt16LE(85), pd.aimY);
+  ok("player.weapons", [...p.subarray(89, 91)], pd.weapons);
+  ok("player.active", p[91], pd.active);
+  ok("player.ammo", [...p.subarray(92, 94)], pd.ammo);
+  ok("player.reloading", p[94], Number(pd.reloading));
+  ok("player.next_fire", p.readUInt32LE(99), pd.nextFire);
   ok("player.last_counter", p.readBigUInt64LE(103), pd.lastCounter.toString());
   const c = (await dd.base.getAccountInfo(pdas.config()))!.data;
   const cd: any = dd.decode("config", c);

@@ -9,14 +9,14 @@ namespace DeadDrop.Gameplay
     {
         static readonly Color Ink = new Color32(13, 24, 28, 235);
         static readonly Color White = new Color32(231, 237, 229, 255);
-        static readonly Color Mint = new Color32(101, 228, 203, 255);
+        static readonly Color Accent = new Color32(237, 200, 122, 255);
 
         readonly RectTransform lobby, hud, stick;
-        readonly UnityEngine.UI.Text status;
-        readonly UnityEngine.UI.Button play, practice;
+        readonly UnityEngine.UI.Text status, spellStatus, wardStatus;
+        readonly UnityEngine.UI.Button play, practice, wardButton;
         readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        public RaidOverlay(Transform parent, Action join, Action preview)
+        public RaidOverlay(Transform parent, Action join, Action preview, Action cast, Action ward)
         {
             var canvasObject = new GameObject("Raid overlay", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler),
                 typeof(UnityEngine.UI.GraphicRaycaster));
@@ -36,17 +36,17 @@ namespace DeadDrop.Gameplay
             RectTransform canvas = (RectTransform)canvasObject.transform;
             var badge = Panel(canvas, "Status strip", new Vector2(0, 1), new Vector2(1, 1),
                 new Vector2(24, -24), new Vector2(-24, -74), Ink);
-            status = Label(badge, "FREE PLAY  /  DEVNET", 17, Mint, TextAnchor.MiddleLeft);
+            status = Label(badge, "FREE PLAY  /  DEVNET", 17, Accent, TextAnchor.MiddleLeft);
             status.rectTransform.offsetMin = new Vector2(18, 0);
 
             lobby = Panel(canvas, "Lobby", new Vector2(0, .5f), new Vector2(0, .5f),
                 new Vector2(24, 132), new Vector2(425, -151), Ink);
-            var eyebrow = LabelAt(lobby, "WAREHOUSE", 18, Mint, 22, -22, 350, 28);
+            var eyebrow = LabelAt(lobby, "VEIL WARDEN", 18, Accent, 22, -22, 350, 28);
             eyebrow.fontStyle = FontStyle.Bold;
             var heading = LabelAt(lobby, "DEAD DROP", 54, White, 20, -51, 375, 72);
             heading.fontStyle = FontStyle.Bold;
-            play = Button(lobby, "PLAY FREE RAID", 21, -142, 357, 54, Mint, Ink, join);
-            practice = Button(lobby, "PRACTICE MOVEMENT", 21, -207, 357, 51,
+            play = Button(lobby, "PLAY FREE RAID", 21, -142, 357, 54, Accent, Ink, join);
+            practice = Button(lobby, "PRACTICE SPELLS", 21, -207, 357, 51,
                 new Color32(43, 65, 68, 255), White, preview);
 
             hud = Rect(canvas, "Movement HUD", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -54,11 +54,20 @@ namespace DeadDrop.Gameplay
             Panel(hud, "Reticle horizontal", centre, centre, new Vector2(-7, 1), new Vector2(7, -1), White);
             Panel(hud, "Reticle vertical", centre, centre, new Vector2(-1, 7), new Vector2(1, -7), White);
             stick = Panel(hud, "Stick feedback", new Vector2(0, 0), new Vector2(0, 0),
-                new Vector2(85, 124), new Vector2(109, 100), Mint);
+                new Vector2(85, 124), new Vector2(109, 100), Accent);
+            var right = new Vector2(1, 0);
+            var spell = Panel(hud, "Spark Wand", right, right, new Vector2(-240, 126), new Vector2(-24, 71), Ink);
+            AddButton(spell, cast);
+            spellStatus = Label(spell, "SPARK WAND", 19, Accent, TextAnchor.MiddleCenter);
+            spellStatus.fontStyle = FontStyle.Bold;
+            var wardFrame = Panel(hud, "Ward", right, right, new Vector2(-240, 191), new Vector2(-24, 136), Ink);
+            wardButton = AddButton(wardFrame, ward);
+            wardStatus = Label(wardFrame, "WARD", 19, White, TextAnchor.MiddleCenter);
+            wardStatus.fontStyle = FontStyle.Bold;
             if (!Application.isMobilePlatform)
             {
                 var guide = Rect(hud, "Controls", Vector2.zero, new Vector2(1, 0), new Vector2(24, 46), new Vector2(-24, 18));
-                Label(guide, "WASD MOVE     /     SHIFT SPRINT     /     MOUSE AIM     /     ESC RELEASE CURSOR",
+                Label(guide, "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   Q WARD   /   R RECHARGE   /   TAB SWITCH",
                     15, White, TextAnchor.MiddleLeft);
             }
             SetPlaying(false);
@@ -76,6 +85,21 @@ namespace DeadDrop.Gameplay
         {
             lobby.gameObject.SetActive(!playing);
             hud.gameObject.SetActive(playing);
+        }
+
+        public void SetSpell(string name, int charges, bool focusing)
+        {
+            string value = name + (focusing ? "  /  RECHARGING" : charges >= 0 ? $"  /  {charges}" : "");
+            if (spellStatus.text != value) spellStatus.text = value;
+        }
+
+        public void SetWard(bool available, bool used, double seconds)
+        {
+            if (wardButton.gameObject.activeSelf != available) wardButton.gameObject.SetActive(available);
+            if (!available) return;
+            wardButton.interactable = !used;
+            string value = seconds > 0 ? $"WARD  /  {Math.Ceiling(seconds):0}s" : used ? "WARD SPENT" : "WARD  /  Q";
+            if (wardStatus.text != value) wardStatus.text = value;
         }
 
         public void SetStick(bool visible, Vector2 direction)
@@ -98,12 +122,18 @@ namespace DeadDrop.Gameplay
             var upperLeft = new Vector2(0, 1);
             var frame = Panel(parent, title, upperLeft, upperLeft,
                 new Vector2(x, y), new Vector2(x + w, y - h), background);
+            var button = AddButton(frame, run);
+            Label(frame, title, 20, foreground, TextAnchor.MiddleCenter).fontStyle = FontStyle.Bold;
+            return button;
+        }
+
+        static UnityEngine.UI.Button AddButton(RectTransform frame, Action action)
+        {
             var image = frame.GetComponent<UnityEngine.UI.Image>();
             image.raycastTarget = true;
             var button = frame.gameObject.AddComponent<UnityEngine.UI.Button>();
             button.targetGraphic = image;
-            button.onClick.AddListener(() => run());
-            Label(frame, title, 20, foreground, TextAnchor.MiddleCenter).fontStyle = FontStyle.Bold;
+            button.onClick.AddListener(() => action());
             return button;
         }
 

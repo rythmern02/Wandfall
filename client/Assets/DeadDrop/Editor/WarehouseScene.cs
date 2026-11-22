@@ -38,20 +38,23 @@ namespace DeadDrop.EditorTools
         static void BuildScene()
         {
             var map = new GameObject("Warehouse").AddComponent<WarehouseMap>();
+            var signal = MaterialAsset("Warehouse Signal", true);
             map.Configure(AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "warehouse.json"),
-                MaterialAsset("Warehouse Surface", false), MaterialAsset("Warehouse Signal", true),
+                MaterialAsset("Warehouse Surface", false), signal,
                 AssetDatabase.LoadAssetAtPath<Texture2D>(Data + "Textures/concrete_floor_worn_001_diff_1k.jpg"),
                 AssetDatabase.LoadAssetAtPath<Texture2D>(Data + "Textures/concrete_diff_1k.jpg"));
 
             var camera = new GameObject("Main Camera").AddComponent<Camera>();
             camera.tag = "MainCamera";
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color32(122, 152, 153, 255);
+            camera.backgroundColor = new Color32(97, 104, 142, 255);
             camera.nearClipPlane = .06f;
             camera.farClipPlane = 125;
             camera.gameObject.AddComponent<AudioListener>();
             camera.gameObject.AddComponent<CinemachineBrain>();
-            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            var cameraData = camera.GetUniversalAdditionalCameraData();
+            cameraData.renderPostProcessing = true;
+            cameraData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
 
             var pivot = new GameObject("Shoulder pivot").transform;
             var rig = new GameObject("Third-person camera").AddComponent<CinemachineCamera>();
@@ -74,15 +77,15 @@ namespace DeadDrop.EditorTools
 
             var sun = new GameObject("Afternoon sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color32(255, 212, 173, 255);
-            sun.intensity = 1.65f;
+            sun.color = new Color32(255, 206, 150, 255);
+            sun.intensity = 2.18f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = .8f;
-            sun.transform.rotation = Quaternion.Euler(41, -38, 0);
+            sun.transform.rotation = Quaternion.Euler(34, -128, 0);
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color32(156, 193, 197, 255);
-            RenderSettings.ambientEquatorColor = new Color32(109, 136, 138, 255);
+            RenderSettings.ambientSkyColor = new Color32(161, 177, 221, 255);
+            RenderSettings.ambientEquatorColor = new Color32(122, 127, 165, 255);
             RenderSettings.ambientGroundColor = new Color32(92, 79, 65, 255);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
@@ -114,7 +117,8 @@ namespace DeadDrop.EditorTools
             web3.solanaWalletAdapterOptions ??= new SolanaWalletAdapterOptions();
 
             var client = new GameObject("Raid client").AddComponent<RaidClient>();
-            client.Configure(map, pivot, rig);
+            var operatorAssets = OperatorAssets.Load();
+            client.Configure(map, pivot, rig, operatorAssets.model, operatorAssets.controller, signal);
         }
 
         static Material MaterialAsset(string name, bool emissive)

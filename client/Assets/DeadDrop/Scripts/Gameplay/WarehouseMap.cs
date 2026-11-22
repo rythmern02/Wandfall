@@ -34,7 +34,7 @@ namespace DeadDrop.Gameplay
         int[,] doorTiles;
         GameObject[] doors, crates, exits;
         readonly List<Material> materials = new();
-        Material walls, caps, charcoal, amber, ice, kit, visor;
+        Material walls, caps, charcoal, amber, ice;
         public Vector2Int PreviewSpawn => TileCm(plan.hotspots[0]) + new Vector2Int(-600, 200);
 
         public void Configure(TextAsset data, Material lit, Material emissive, Texture2D concreteFloor, Texture2D concreteWall)
@@ -58,8 +58,6 @@ namespace DeadDrop.Gameplay
             charcoal = Tint(surface, 0x222e32, .24f);
             amber = Tint(signal, 0xf6ab41, .3f, .36f);
             ice = Tint(signal, 0x61e7d5, .35f, .65f);
-            kit = Tint(surface, 0x52646a, .18f);
-            visor = Tint(signal, 0xb8eddd, .5f, .3f);
             var floor = Tint(surface, 0xb2bab6, .25f);
             floor.mainTexture = floorTexture;
             floor.mainTextureScale = new Vector2(plan.width / 5f, plan.height / 5f);
@@ -269,6 +267,15 @@ namespace DeadDrop.Gameplay
             return result;
         }
 
+        public bool ClearLine(Vector2Int from, Vector2Int to)
+        {
+            Vector2Int delta = to - from;
+            int steps = Mathf.Max(1, Mathf.FloorToInt(delta.magnitude) / 25);
+            for (int i = 0; i <= steps; i++)
+                if (Blocked(from.x + delta.x * i / steps, from.y + delta.y * i / steps)) return false;
+            return true;
+        }
+
         public void SetRaidObjects(byte[] state)
         {
             for (int i = 0; i < doors.Length; i++)
@@ -289,35 +296,6 @@ namespace DeadDrop.Gameplay
             for (int i = 0; i < exits.Length; i++)
                 exits[i].SetActive(exitsOpen && (state[Chain.Layout.RaidExits] == i ||
                     state[Chain.Layout.RaidExits + 1] == i || state[Chain.Layout.RaidExits + 2] == i));
-        }
-
-        public Transform AddOperator(Transform root, bool local, out Transform leftLeg, out Transform rightLeg)
-        {
-            var figure = Group(root, local ? "Local operator" : "Remote operator", Vector3.zero);
-            Box(figure, "Jacket", new Vector3(0, 1.22f, 0), new Vector3(.53f, .63f, .31f), kit);
-            Box(figure, "Carrier", new Vector3(0, 1.25f, .078f), new Vector3(.47f, .43f, .3f), charcoal);
-            Box(figure, "Utility pack", new Vector3(0, 1.24f, -.19f), new Vector3(.42f, .46f, .19f), charcoal);
-            Box(figure, "Pack stripe", new Vector3(0, 1.31f, -.287f), new Vector3(.31f, .06f, .012f), local ? ice : amber);
-            Box(figure, "Helmet", new Vector3(0, 1.69f, 0), new Vector3(.33f, .33f, .32f), charcoal);
-            Box(figure, "Visor", new Vector3(0, 1.69f, .166f), new Vector3(.25f, .105f, .02f), visor);
-            leftLeg = AddLeg(figure, -.15f);
-            rightLeg = AddLeg(figure, .15f);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                var arm = Box(figure, "Sleeve", new Vector3(side * .31f, 1.2f, .074f),
-                    new Vector3(.166f, .44f, .17f), kit);
-                arm.transform.localRotation = Quaternion.Euler(-25, 0, side * 9);
-                Box(figure, "Glove", new Vector3(side * .34f, .97f, .158f), new Vector3(.13f, .16f, .13f), charcoal);
-            }
-            return figure;
-        }
-
-        Transform AddLeg(Transform figure, float x)
-        {
-            var hip = Group(figure, "Hip", new Vector3(x, .9f, 0));
-            Box(hip, "Trouser", new Vector3(0, -.37f, 0), new Vector3(.21f, .72f, .23f), kit);
-            Box(hip, "Boot", new Vector3(0, -.82f, .045f), new Vector3(.23f, .17f, .31f), charcoal);
-            return hip;
         }
 
         Material Tint(Material sourceMaterial, int rgb, float smoothness, float glow = 0)

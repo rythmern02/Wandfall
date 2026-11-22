@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using DeadDrop.Chain;
+using Solana.Unity.Wallet;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -15,12 +16,22 @@ namespace DeadDrop.Gameplay
         [SerializeField] WarehouseMap map;
         [SerializeField] Transform pivot;
         [SerializeField] CinemachineCamera rig;
+        [SerializeField] GameObject operatorModel;
+        [SerializeField] RuntimeAnimatorController operatorController;
+        [SerializeField] Material spellLight;
+
+        static readonly string[] SpellNames = { "SPARK WAND", "SCATTER WAND", "BEAM STAFF" };
+        static readonly float AimAssistCos = Mathf.Cos(5 * Mathf.Deg2Rad);
 
         readonly Dictionary<string, Actor> remotes = new();
         readonly List<InputFrame> pending = new();
         RaidNet net;
         RaidOverlay overlay;
         Actor local;
+        SpellEffects spellEffects;
+        byte[] raidState, casterState;
+        double nextCast, nextFocus, wardUntil;
+        bool wardUsed;
         Vector2Int position, serverPosition;
         Vector2 partial;
         Vector3 correction;
@@ -52,12 +63,44 @@ namespace DeadDrop.Gameplay
                 public Quaternion Rotation;
             }
 
-            readonly Transform root, left, right;
+            static readonly int Idle = Animator.StringToHash("Base Layer.Idle_Neutral");
+            static readonly int Walk = Animator.StringToHash("Base Layer.Walk");
+            static readonly int Run = Animator.StringToHash("Base Layer.Run");
+            static readonly int Back = Animator.StringToHash("Base Layer.Run_Back");
+            static readonly int Left = Animator.StringToHash("Base Layer.Run_Left");
+            static readonly int Right = Animator.StringToHash("Base Layer.Run_Right");
+            static readonly int StrideRate = Animator.StringToHash("StrideRate");
+            static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+            readonly Transform root;
+            readonly Animator animator;
             readonly List<Sample> samples = new();
-            float stride, phase;
-            public Actor(WarehouseMap map, Transform parent, bool local)
+            Vector3 velocity;
+            int animationState = Idle;
+            public Vector3 Position => root.position;
+            public bool Active => root.gameObject.activeSelf;
+
+            public Actor(GameObject model, RuntimeAnimatorController controller, Transform parent, bool local)
             {
-                root = map.AddOperator(parent, local, out left, out right);
+                var figure = Instantiate(model, parent, false);
+                figure.name = local ? "Local operator" : "Remote operator";
+                root = figure.transform;
+                animator = figure.GetComponent<Animator>();
+                if (animator == null) animator = figure.AddComponent<Animator>();
+                animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
+
+                if (!local)
+                {
+                    var tint = new MaterialPropertyBlock();
+                    tint.SetColor(BaseColor, new Color32(97, 52, 85, 255));
+                    foreach (var renderer in figure.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    {
+                        var materials = renderer.sharedMaterials;
+                        for (int i = 0; i < materials.Length; i++)
+                            if (materials[i].name == "Midnight Twill") renderer.SetPropertyBlock(tint, i);
+                    }
+                }
             }
 
             public void Show(bool show)
@@ -69,13 +112,24 @@ namespace DeadDrop.Gameplay
             public void Pose(Vector3 point, Quaternion rotation, bool teleport = false)
             {
                 float dt = Time.unscaledDeltaTime;
-                float speed = teleport || dt <= 0 ? 0 : Vector3.Distance(point, root.position) / dt;
+                var measured = dt > 0 ? Vector3.ClampMagnitude((point - root.position) / dt, 8) : Vector3.zero;
+                velocity = teleport ? Vector3.zero : Vector3.Lerp(velocity, measured, 1 - Mathf.Exp(-dt * 12));
                 root.SetPositionAndRotation(point, rotation);
-                stride = Mathf.Lerp(stride, Mathf.Clamp(speed * 6, 0, 31), 1 - Mathf.Exp(-dt * 14));
-                phase += dt * Mathf.Lerp(7, 15, Mathf.Clamp01(speed / 6));
-                float angle = Mathf.Sin(phase) * stride;
-                left.localRotation = Quaternion.Euler(angle, 0, 0);
-                right.localRotation = Quaternion.Euler(-angle, 0, 0);
+
+                float speed = velocity.magnitude;
+                var localVelocity = Quaternion.Inverse(rotation) * velocity;
+                int next = Idle;
+                if (speed > .18f)
+                {
+                    if (Mathf.Abs(localVelocity.x) > Mathf.Abs(localVelocity.z)) next = localVelocity.x < 0 ? Left : Right;
+                    else if (localVelocity.z < 0) next = Back;
+                    else next = speed > (animationState == Run ? 4.4f : 4.8f) ? Run : Walk;
+                }
+                animator.SetFloat(StrideRate, Mathf.Clamp(speed / (next == Walk ? 4 : 6), .45f, 1.3f));
+                if (next == animationState) return;
+                animationState = next;
+                if (teleport) animator.Play(next, 0, 0);
+                else animator.CrossFadeInFixedTime(next, .14f, 0);
             }
 
             public void Push(Vector3 point, Quaternion rotation, double now)
@@ -97,11 +151,15 @@ namespace DeadDrop.Gameplay
             }
         }
 
-        public void Configure(WarehouseMap warehouse, Transform shoulderPivot, CinemachineCamera cameraRig)
+        public void Configure(WarehouseMap warehouse, Transform shoulderPivot, CinemachineCamera cameraRig,
+            GameObject model, RuntimeAnimatorController controller, Material spellMaterial)
         {
             map = warehouse;
             pivot = shoulderPivot;
             rig = cameraRig;
+            operatorModel = model;
+            operatorController = controller;
+            spellLight = spellMaterial;
         }
 
         void OnEnable() => EnhancedTouchSupport.Enable();
@@ -109,8 +167,9 @@ namespace DeadDrop.Gameplay
         void Start()
         {
             Application.targetFrameRate = 60;
-            overlay = new RaidOverlay(transform, JoinRaid, StartPreview);
-            local = new Actor(map, transform, true);
+            overlay = new RaidOverlay(transform, JoinRaid, StartPreview, Cast, CastWard);
+            spellEffects = new SpellEffects(transform, spellLight);
+            local = new Actor(operatorModel, operatorController, transform, true);
             position = map.PreviewSpawn;
             PlaceLocal(position, true);
         }
@@ -120,6 +179,10 @@ namespace DeadDrop.Gameplay
             if (waiting || live) return;
             preview = true;
             alive = true;
+            wardUsed = false;
+            wardUntil = 0;
+            nextCast = 0;
+            overlay.SetSpell(SpellNames[0], -1, false);
             position = map.PreviewSpawn;
             yaw = 90;
             pitch = 10;
@@ -175,6 +238,7 @@ namespace DeadDrop.Gameplay
                 Cursor.lockState = CursorLockMode.None;
                 return;
             }
+            raidState = state;
             map.SetRaidObjects(state);
             if (!live)
             {
@@ -196,6 +260,11 @@ namespace DeadDrop.Gameplay
             {
                 var counter = Layout.U64(state, Layout.PlayerLastCounter);
                 if (counter < acknowledged) return;
+                casterState = state;
+                int activeSlot = state[Layout.PlayerActive];
+                int equipped = state[Layout.PlayerWeapons + activeSlot];
+                if (equipped < SpellNames.Length)
+                    overlay.SetSpell(SpellNames[equipped], state[Layout.PlayerAmmo + activeSlot], state[Layout.PlayerReloading] != 0);
                 if (!alive && active)
                 {
                     position = point;
@@ -217,7 +286,7 @@ namespace DeadDrop.Gameplay
             else
             {
                 if (!remotes.TryGetValue(key, out var actor))
-                    remotes.Add(key, actor = new Actor(map, transform, false));
+                    remotes.Add(key, actor = new Actor(operatorModel, operatorController, transform, false));
                 actor.Show(active);
                 if (!active) return;
                 var aim = new Vector3(BitConverter.ToInt16(state, Layout.PlayerAimX), 0,
@@ -239,7 +308,11 @@ namespace DeadDrop.Gameplay
         void Update()
         {
             net?.Pump();
-            if (!Playing) return;
+            if (!Playing)
+            {
+                spellEffects?.Update(Vector3.zero, false, Time.realtimeSinceStartupAsDouble);
+                return;
+            }
 
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
@@ -249,6 +322,9 @@ namespace DeadDrop.Gameplay
                     preview = false;
                     overlay.SetPlaying(false);
                     overlay.SetStatus("FREE PLAY  /  DEVNET");
+                    position = map.PreviewSpawn;
+                    correction = Vector3.zero;
+                    PlaceLocal(position, true);
                     return;
                 }
             }
@@ -260,6 +336,13 @@ namespace DeadDrop.Gameplay
             bool ready = alive && (preview || net.Connected);
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
             double now = Time.realtimeSinceStartupAsDouble;
+            if (Keyboard.current?.qKey.wasPressedThisFrame == true) CastWard();
+            if (Keyboard.current?.rKey.wasPressedThisFrame == true) Focus(false);
+            if (Keyboard.current?.tabKey.wasPressedThisFrame == true) Focus(true);
+            if (!Application.isMobilePlatform && Cursor.lockState == CursorLockMode.Locked &&
+                Mouse.current?.leftButton.isPressed == true) Cast();
+            overlay.SetWard(preview, wardUsed, wardUntil - now);
+            spellEffects.Update(local.Position, preview && now < wardUntil, now);
             if (ready)
             {
                 var heading = Quaternion.Euler(0, yaw, 0) * new Vector3(move.x, 0, move.y);
@@ -299,14 +382,79 @@ namespace DeadDrop.Gameplay
             overlay.SetStick(touchMovement, Stick);
         }
 
+        void CastWard()
+        {
+            if (!preview || wardUsed) return;
+            wardUsed = true;
+            wardUntil = Time.realtimeSinceStartupAsDouble + 6;
+        }
+
+        void Focus(bool swap)
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (live && alive && now >= nextFocus && net.TryFocus(swap)) nextFocus = now + .3;
+        }
+
+        void Cast()
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (!Playing || !alive || now < nextCast) return;
+            var direction = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            var origin = local.Position + Vector3.up * 1.18f + Quaternion.Euler(0, yaw, 0) * new Vector3(.34f, 0, .5f);
+            float range = 12;
+            string targetKey = null;
+            if (live)
+            {
+                if (casterState == null || raidState == null || !net.Connected) return;
+                int slot = casterState[Layout.PlayerActive];
+                int spell = casterState[Layout.PlayerWeapons + slot];
+                if (spell >= SpellNames.Length || casterState[Layout.PlayerAmmo + slot] == 0 ||
+                    casterState[Layout.PlayerReloading] != 0 ||
+                    net.Tick < Layout.U32(casterState, Layout.PlayerNextFire)) return;
+                int stats = Layout.RaidRules + Layout.RuleWeaponStats + spell * Layout.WeaponStatsSize;
+                range = Layout.U16(raidState, stats + 3) * .01f;
+                float bestAngle = AimAssistCos;
+                foreach (var pair in remotes)
+                {
+                    if (!pair.Value.Active) continue;
+                    var delta = pair.Value.Position - local.Position;
+                    float dot = Vector3.Dot(direction, delta.normalized);
+                    if (delta.sqrMagnitude > range * range || dot <= bestAngle ||
+                        !map.ClearLine(Round(new Vector2(local.Position.x, -local.Position.z) * 100),
+                            Round(new Vector2(pair.Value.Position.x, -pair.Value.Position.z) * 100))) continue;
+                    targetKey = pair.Key;
+                    bestAngle = dot;
+                }
+                if (targetKey != null) direction = (remotes[targetKey].Position - local.Position).normalized;
+                if (!net.TryCast(targetKey == null ? null : new PublicKey(targetKey),
+                    Round(new Vector2(direction.x, -direction.z) * 100))) return;
+                nextCast = now + raidState[stats + 2] * tickMs / 1000;
+            }
+            else nextCast = now + .32;
+
+            Vector3 end = targetKey == null ? origin + direction * range : remotes[targetKey].Position + Vector3.up * 1.18f;
+            if (targetKey == null && Physics.Raycast(origin, direction, out var hit, range))
+                end = hit.point;
+            spellEffects.Spark(origin, end, now);
+        }
+
         static Vector2Int Round(Vector2 value) => new(Mathf.RoundToInt(value.x), Mathf.RoundToInt(value.y));
 
         void PlaceLocal(Vector2Int point, bool teleport)
         {
             Vector3 world = WarehouseMap.World(point) + correction;
-            if (teleport) rig.PreviousStateIsValid = false;
-            local.Pose(world, Quaternion.Euler(0, yaw, 0), teleport);
-            pivot.SetPositionAndRotation(world + Vector3.up * 1.4f, Quaternion.Euler(pitch, yaw, 0));
+            bool lobby = !Playing;
+            if (teleport)
+            {
+                var shoulder = rig.GetComponent<CinemachineThirdPersonFollow>();
+                shoulder.CameraDistance = lobby ? 2.62f : 3.35f;
+                shoulder.CameraSide = lobby ? 0 : 1;
+                shoulder.ShoulderOffset = new Vector3(lobby ? .78f : .56f, .24f, 0);
+                rig.PreviousStateIsValid = false;
+            }
+            local.Pose(world, Quaternion.Euler(0, lobby ? yaw + 165 : yaw, 0), teleport);
+            pivot.SetPositionAndRotation(world + Vector3.up * (lobby ? 1.08f : 1.4f),
+                Quaternion.Euler(lobby ? 3 : pitch, yaw, 0));
         }
 
         void ReadControls(out Vector2 move, out Vector2 look, out bool sprint)
@@ -373,6 +521,10 @@ namespace DeadDrop.Gameplay
         }
 
         void OnDisable() => EnhancedTouchSupport.Disable();
-        void OnDestroy() => net?.Dispose();
+        void OnDestroy()
+        {
+            net?.Dispose();
+            spellEffects?.Release();
+        }
     }
 }
