@@ -408,10 +408,9 @@ namespace DeadDrop.Gameplay
                 if (keys.eKey.wasPressedThisFrame) Interact();
                 if (keys.digit1Key.wasPressedThisFrame) SelectSpell(0);
                 if (keys.digit2Key.wasPressedThisFrame) SelectSpell(1);
-                if (keys.digit3Key.wasPressedThisFrame) SelectSpell(2);
                 if (keys.tabKey.wasPressedThisFrame)
                 {
-                    if (preview) SelectSpell((practiceSpell + 1) % SpellCatalog.OffensiveCount);
+                    if (preview) SelectSpell((practiceSpell + 1) % SpellCatalog.SelectableCount);
                     else Focus(true);
                 }
             }
@@ -671,7 +670,7 @@ namespace DeadDrop.Gameplay
 
         void RefreshLoadout()
         {
-            int mask = (1 << SpellCatalog.OffensiveCount) - 1;
+            int mask = (1 << SpellCatalog.SelectableCount) - 1;
             int selected = practiceSpell;
             int charges = -1;
             bool recharging = false;
@@ -682,7 +681,7 @@ namespace DeadDrop.Gameplay
                 for (int slot = 0; slot < 2; slot++)
                 {
                     int equipped = casterState[Layout.PlayerWeapons + slot];
-                    if (equipped < SpellCatalog.OffensiveCount) mask |= 1 << equipped;
+                    if (equipped < SpellCatalog.SelectableCount) mask |= 1 << equipped;
                 }
                 int active = casterState[Layout.PlayerActive];
                 selected = casterState[Layout.PlayerWeapons + active];

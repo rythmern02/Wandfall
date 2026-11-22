@@ -26,8 +26,8 @@ namespace DeadDrop.Gameplay
         readonly UnityEngine.UI.Text route, warning;
         readonly UnityEngine.UI.Image leftDanger, rightDanger;
         readonly UnityEngine.UI.Button play, practice, wardButton;
-        readonly UnityEngine.UI.Button[] spells = new UnityEngine.UI.Button[SpellCatalog.OffensiveCount];
-        readonly UnityEngine.UI.Text[] spellKeys = new UnityEngine.UI.Text[SpellCatalog.OffensiveCount];
+        readonly UnityEngine.UI.Button[] spells = new UnityEngine.UI.Button[SpellCatalog.SelectableCount];
+        readonly UnityEngine.UI.Text[] spellKeys = new UnityEngine.UI.Text[SpellCatalog.SelectableCount];
         readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         public RaidOverlay(Transform parent, WarehouseMap map, Action join, Action preview, Action cast, Action ward,
@@ -75,17 +75,17 @@ namespace DeadDrop.Gameplay
             stick = Panel(hud, "Stick feedback", new Vector2(0, 0), new Vector2(0, 0),
                 new Vector2(85, 124), new Vector2(109, 100), Accent);
             var right = new Vector2(1, 0);
-            var spell = Panel(hud, "Spark Wand", right, right, new Vector2(-240, 126), new Vector2(-24, 71), Ink);
+            var spell = Panel(hud, "Spell", right, right, new Vector2(-240, 126), new Vector2(-24, 71), Ink);
             AddButton(spell, cast);
-            spellStatus = Label(spell, "SPARK WAND", 19, Accent, TextAnchor.MiddleCenter);
+            spellStatus = Label(spell, "TORPORA", 19, Accent, TextAnchor.MiddleCenter);
             spellStatus.fontStyle = FontStyle.Bold;
             var reloadFrame = Panel(hud, "Recharge", right, right, new Vector2(-359, 126), new Vector2(-249, 71), Ink);
             recharge = AddButton(reloadFrame, reload);
             Label(reloadFrame, "RECHARGE", 14, White, TextAnchor.MiddleCenter);
             reloadFrame.gameObject.SetActive(false);
-            var wardFrame = Panel(hud, "Ward", right, right, new Vector2(-240, 191), new Vector2(-24, 136), Ink);
+            var wardFrame = Panel(hud, "Custos Lucis", right, right, new Vector2(-240, 191), new Vector2(-24, 136), Ink);
             wardButton = AddButton(wardFrame, ward);
-            wardStatus = Label(wardFrame, "WARD", 19, White, TextAnchor.MiddleCenter);
+            wardStatus = Label(wardFrame, "CUSTOS LUCIS", 19, White, TextAnchor.MiddleCenter);
             wardStatus.fontStyle = FontStyle.Bold;
             var action = Panel(hud, "Raid interaction", right, right, new Vector2(-296, 191), new Vector2(-24, 136), Ink);
             interactButton = AddButton(action, interact);
@@ -139,9 +139,9 @@ namespace DeadDrop.Gameplay
             for (int i = 0; i < spells.Length; i++)
             {
                 int index = i;
-                float x = -249 + i * 166;
+                float x = -SpellCatalog.SelectableCount * 103 + i * 206;
                 var chip = Panel(hud, SpellCatalog.Name((SpellKind)i) + " selector", bottom, bottom,
-                    new Vector2(x, 103), new Vector2(x + 156, 57), Ink);
+                    new Vector2(x, 103), new Vector2(x + 196, 57), Ink);
                 spells[i] = AddButton(chip, () => selectSpell(index));
                 spellKeys[i] = Label(chip, $"{i + 1}  {SpellCatalog.Name((SpellKind)i).ToUpperInvariant()}",
                     15, White, TextAnchor.MiddleCenter);
@@ -170,7 +170,7 @@ namespace DeadDrop.Gameplay
             if (!visible) SetWarning(null, false, 0);
             if (controls != null)
                 controls.text = "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   1–3 SELECT   /   " +
-                    (visible ? "E INTERACT   /   B BAG   /   R RECHARGE" : "Q WARD");
+                    (visible ? "E INTERACT   /   B BAG   /   R RECHARGE" : "Q CUSTOS LUCIS");
         }
 
         public void ShowRoute(WarehouseMap map, byte[] state, in RaidHazards hazard, Vector2Int position, float yaw)
@@ -260,7 +260,7 @@ namespace DeadDrop.Gameplay
             if (wardButton.gameObject.activeSelf != available) wardButton.gameObject.SetActive(available);
             if (!available) return;
             wardButton.interactable = !used;
-            string value = seconds > 0 ? $"WARD  /  {Math.Ceiling(seconds):0}s" : used ? "WARD SPENT" : "WARD  /  Q";
+            string value = seconds > 0 ? $"CUSTOS LUCIS  /  {Math.Ceiling(seconds):0}s" : used ? "CUSTOS LUCIS SPENT" : "CUSTOS LUCIS  /  Q";
             if (wardStatus.text != value) wardStatus.text = value;
         }
 

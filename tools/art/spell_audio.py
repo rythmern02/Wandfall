@@ -39,16 +39,24 @@ def write(name, length, render):
 
 if __name__ == "__main__":
     OUTPUT.mkdir(exist_ok=True)
-    write("Spark", .37, lambda t, air, hiss: strike(t, 0, .038) *
-          (.62 * sweep(t, 1670, -6200) + .27 * hiss) +
-          .31 * strike(t, .018, .07) * sweep(t, 714, -370))
-    write("Scatter", .50, lambda t, air, hiss: sum(strike(t, phase, .048) for phase in (0, .023, .042)) *
-          (.57 * air + .21 * hiss + .33 * sweep(t, 192, -240)) +
-          .17 * strike(t, .06, .09) * sweep(t, 511, -420))
+    # Torpora (Spark slot): crimson stunning bolt. Sharp electric crack with a crackling tail.
+    write("Spark", .42, lambda t, air, hiss: strike(t, 0, .03) *
+          (.55 * sweep(t, 2100, -7400) + .35 * hiss) +
+          .38 * strike(t, .012, .09) * sweep(t, 620, -330) +
+          .22 * hiss * strike(t, .05, .12) * (1 if math.sin(math.tau * t * 47) > .6 else 0))
+    # Mortis Verbum (Scatter slot): emerald death curse. Deep rushing roar with a hollow rumble.
+    write("Scatter", .78, lambda t, air, hiss: strike(t, 0, .22) *
+          (.6 * air + .28 * sweep(t, 96, -40) + .22 * sweep(t, 147, -70)) +
+          .32 * strike(t, .02, .16) * sweep(t, 388, -300) +
+          .18 * strike(t, .05, .3) * air * math.sin(math.tau * t * 11))
+    # Lux Hasta (Beam slot, not offered in R0): golden lance.
     write("Beam", .62, lambda t, air, hiss: strike(t, 0, .13) *
           (.42 * sweep(t, 272, 490) + .23 * sweep(t, 584, 690) + .18 * sweep(t, 1030, -165) +
            .3 * air * math.sin(math.tau * t * 21)))
-    write("Ward", .80, lambda t, air, hiss:
-          .47 * strike(t, 0, .16) * sweep(t, 349, 260) +
-          .33 * strike(t, .06, .13) * sweep(t, 484, 230) +
-          .28 * strike(t, .11, .15) * sweep(t, 703, 160) + .31 * air * strike(t, .02, .1))
+    # Custos Lucis (Ward): silver guardian. Rising shimmering chord with soft wingbeats.
+    write("Ward", 1.2, lambda t, air, hiss:
+          .34 * strike(t, 0, .45) * sweep(t, 523, 120) +
+          .28 * strike(t, .08, .45) * sweep(t, 659, 140) +
+          .24 * strike(t, .16, .45) * sweep(t, 784, 160) +
+          .16 * strike(t, .24, .4) * sweep(t, 1047, 200) +
+          .2 * air * strike(t, .05, .5) * (.5 + .5 * math.sin(math.tau * t * 14)))

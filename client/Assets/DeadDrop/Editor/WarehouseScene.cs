@@ -128,9 +128,25 @@ namespace DeadDrop.EditorTools
 
             var client = new GameObject("Raid client").AddComponent<RaidClient>();
             var operatorAssets = OperatorAssets.Load();
-            var sounds = System.Array.ConvertAll(new[] { "Spark", "Scatter", "Beam", "Ward" },
+            // [0..3] synthesized cast sounds; [4..7] optional spoken incantations (ElevenLabs clips you drop in
+            // Data/Spells/Voice as Torpora / MortisVerbum / LuxHasta / CustosLucis .mp3|.wav|.ogg).
+            var effects = System.Array.ConvertAll(new[] { "Spark", "Scatter", "Beam", "Ward" },
                 name => AssetDatabase.LoadAssetAtPath<AudioClip>(Data + "Spells/" + name + ".wav"));
+            var voices = System.Array.ConvertAll(new[] { "Torpora", "MortisVerbum", "LuxHasta", "CustosLucis" }, Voice);
+            var sounds = new AudioClip[effects.Length + voices.Length];
+            effects.CopyTo(sounds, 0);
+            voices.CopyTo(sounds, effects.Length);
             client.Configure(map, pivot, rig, operatorAssets.model, operatorAssets.controller, signal, sounds);
+        }
+
+        static AudioClip Voice(string name)
+        {
+            foreach (var ext in new[] { ".mp3", ".wav", ".ogg" })
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Data + "Spells/Voice/" + name + ext);
+                if (clip != null) return clip;
+            }
+            return null;
         }
 
         static Texture2D ForestTexture(string name, bool normal = false)
