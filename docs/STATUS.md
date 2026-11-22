@@ -1,6 +1,6 @@
 # Dead Drop: status and where to continue
 
-**Last updated:** 22 Nov 2026, Phase 3 game feel in (D17) + original spells and the Veil Scholar character (D16). Keep this file current at the end of every work session.
+**Last updated:** 22 Nov 2026, Phase 4 bots / private lobbies / spectating (D18), Phase 3 game feel (D17), original spells and the Veil Scholar (D16). Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -11,7 +11,7 @@
 | 1. Programs | ✅ Done. Both programs on devnet; 15 raids run (14 settled end to end, 1 empty lobby cancelled) |
 | 2. Unity client | ✅ Core raid loop complete. Movement, combat, the private bag, doors, storm, Collector, kill feed, extraction and settlement are wired. In devnet raid #14 two Unity sessions traded hits, and the surviving Warden extracted the relic and received the recorded payout |
 | 3. Game feel | 🟡 Built and checked in Play Mode with injected raid states: screen shake, hit marker, damage numbers, ELIMINATED popup, red screen edge (damage + Collector lock-on), haptics, footsteps (walk 4 m / sprint 20 m), extraction ring, 3 s kill-cam, results + RAID AGAIN. Collector heartbeat already scaled with distance. **Not yet felt in a live 2-player devnet raid or on a phone (haptics)** |
-| 4. Bots, private lobbies, spectating | 🟡 Bots exist as TS scripts (`tools/bots`), not in Unity. Private lobbies work onchain (raid #4) |
+| 4. Bots, private lobbies, spectating | 🟡 `keeper/host.ts`: Free Play fills seats with 3 skill levels of bots after 15 s (raids #15, #16); private lobbies with code, link and QR (raid #17). Unity: BOT nameplates, JOIN CODE, WATCH RAID, `?raid=` / `?watch=` links, spectator follow and overview, watcher results. Watching verified live on devnet in the Editor. **Not yet:** spectate-after-death in a live raid, the browser-wallet join on WebGL, Android deep-link intent filter |
 | 5. Demo + submission | ⏳ Not started |
 
 ## Decisions that change the PRD (all in `docs/decisions.md`)
@@ -26,11 +26,12 @@
 ## Next steps, in order
 
 0. **Drop in your ElevenLabs voice clips** for Torpora, Mortis Verbum and Custos Lucis (`client/Assets/DeadDrop/Data/Spells/Voice/`, see D16), then run **Dead Drop → Generate Moonroot Grove**.
-1. **Finish Phase 3:** a live 2-player devnet raid with the new feel (`npx tsx keeper/unity.ts`), haptics on a real Android phone, then tune shake/flash strength from playtests. Include randomized dual-slot spell swaps and each consumable in playtest coverage.
-2. Roll out Ward with compatible authoritative state and tests, then connect cosmetic-only rewards to confirmed extraction.
-3. Test Android on a real phone / Seeker, including Mobile Wallet Adapter identity. Verify a browser-wallet join on the WebGL build.
-4. Measure the rigged wizard and Moonroot Grove against the 60 fps mobile target.
-5. Continue with Phase 4 bots / private lobby UI / spectator, and Phase 5 README + demo.
+1. **Play a real Free Play raid against bots:** run `npx tsx keeper/host.ts`, tap PLAY FREE RAID (WebGL or Android), and die once to check kill-cam → spectate. Try a private lobby with two devices (`--private`).
+2. **Finish Phase 3:** a live 2-player devnet raid with the new feel (`npx tsx keeper/unity.ts`), haptics on a real Android phone, then tune shake/flash strength from playtests. Include randomized dual-slot spell swaps and each consumable in playtest coverage.
+3. Roll out Ward with compatible authoritative state and tests, then connect cosmetic-only rewards to confirmed extraction.
+4. Test Android on a real phone / Seeker, including Mobile Wallet Adapter identity. Verify a browser-wallet join on the WebGL build.
+5. Measure the rigged wizard and Moonroot Grove against the 60 fps mobile target.
+6. Phase 5: README, demo script and video, submission.
 
 ## What exists and where
 
@@ -52,7 +53,8 @@
 - `programs/dead_drop_vault/src/lib.rs`: money (377 lines).
 - `tools/sdk/index.ts`: TypeScript client for the whole lifecycle (lobby → VRF → delegate → private setup → crank → end → settle).
 - `tools/keeper/`: `setup.ts` (one-time), `raid.ts` (full raid with players + bots), `spike5.ts` (lobby for the Unity app; `--resume <id>`), `raids.ts` (list raids), `cancel.ts`, `status.ts`, `check_offsets.ts`.
-- `tools/bots/brain.ts`: Free Play bot brain (same navigation graph as the Collector).
+- `tools/bots/brain.ts`: Free Play bot brain (same navigation graph as the Collector), 3 skill levels (`SKILLS`).
+- `tools/keeper/host.ts`: Phase 4 host. Free Play matchmaker with bot fill, and private lobbies (code, link, QR).
 - `tools/mapgen/gen.ts`: the Warehouse map → Rust constants + Unity JSON + `docs/map.txt`.
 - `client/` (Unity 6.3 LTS, URP 3D):
   - `Assets/DeadDrop/Editor/DeadDropBuild.cs`: `Setup()` (SDK sample, TMP essentials, Input System only, Android player settings, Gradle template), `BuildAndroidCli`, `BuildWebGLCli`, `BuildSpike5Cli`, `CreateSpike5Scene`.
@@ -63,6 +65,7 @@
   - `Assets/DeadDrop/Data/Warehouse.unity`: generated Moonroot Grove build entry scene. Open it and choose **Practice Spells** to play offline. Walk straight toward the warm lanterns to enter the hollow. The **Dead Drop → Generate Moonroot Grove** menu recreates the scene.
   - `Assets/DeadDrop/Editor/ScholarAssets.cs` + `Data/Scholar/`: the Veil Scholar model, URP materials, animator (Idle/Walk/Run + upper-body Cast layer). Rebuild the model with `tools/art/veil_scholar.py` (needs the two Quaternius CC0 packs; see the script header).
   - `Assets/DeadDrop/Scripts/Gameplay/`: code-built Moonroot Grove, same ground-plane box collision as Rust, Cinemachine shoulder camera, movement and aiming, and the Free Play UI. Map cm `(x, y)` maps to Unity metres `(x / 100, 0, -y / 100)`.
+  - `Assets/DeadDrop/Scripts/Gameplay/RaidClientSpectate.cs`: Phase 4 join code, launch links, lobby readout, spectator camera (follow / overview), watcher results. `RaidNet.Join(code)` / `RaidNet.Watch(code)`.
   - `Assets/DeadDrop/Scripts/Gameplay/RaidFeel.cs` + `RaidClientFeel.cs`: Phase 3 feel (shake, hit markers, damage numbers, red edge, haptics, footsteps, extraction ring, kill-cam, results + RAID AGAIN). `Assets/Plugins/WebGL/DeadDropHaptics.jslib`: browser vibration.
   - `Assets/DeadDrop/Scripts/Chain/RaidNet.cs`: one transaction for join and session creation, Private ER websocket subscriptions including the local player's private bag, and a single account snapshot per subscription to close the initial-state race.
   - In Free Play, use **E** or the contextual button to open a nearby relic or start extraction at an open exit. The HUD shows the authoritative countdown, six-slot bag, health, armour, and raid clock.
@@ -97,7 +100,9 @@ solana program deploy target/deploy/dead_drop_game.so --program-id target/deploy
 npx tsx keeper/raid.ts --players 2 --bots 2                  # full Free Play raid
 npx tsx keeper/raid.ts --players 2 --bots 0 --peaceful --private-no-collector --fee 10   # shows payouts
 npx tsx keeper/raids.ts                                      # list raids
-npx tsx keeper/unity.ts                                      # open a lobby, wait for two Unity wallets, start and settle
+npx tsx keeper/host.ts                                       # Free Play host: lobby → bots after 15 s → raid → settle → repeat
+npx tsx keeper/host.ts --private --seats 4 --collector off   # private lobby: prints code, link, big-screen link, QR
+npx tsx keeper/unity.ts                                      # (older) two Unity wallets, no bots
 
 # Unity (CLI: ~/.unity/bin/unity; add it to PATH)
 unity open client && unity status --until-ready --project-path client

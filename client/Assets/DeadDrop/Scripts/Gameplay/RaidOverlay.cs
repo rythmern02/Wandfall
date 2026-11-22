@@ -11,7 +11,11 @@ namespace DeadDrop.Gameplay
         static readonly Color White = new Color32(231, 237, 229, 255);
         static readonly Color Accent = new Color32(237, 200, 122, 255);
 
-        readonly RectTransform lobby, hud, stick;
+        readonly RectTransform lobby, hud, stick, root;
+        RectTransform spectator;
+        UnityEngine.UI.Text spectatorLabel, lobbyInfo;
+        UnityEngine.UI.InputField codeField;
+        UnityEngine.UI.Button joinCode, watchRaid;
         readonly UnityEngine.UI.Text status, spellStatus, wardStatus;
         readonly UnityEngine.UI.Text vitals, bag, interaction, controls;
         readonly UnityEngine.UI.Text feed;
@@ -49,13 +53,14 @@ namespace DeadDrop.Gameplay
             }
 
             RectTransform canvas = (RectTransform)canvasObject.transform;
+            root = canvas;
             var badge = Panel(canvas, "Status strip", new Vector2(0, 1), new Vector2(1, 1),
                 new Vector2(24, -24), new Vector2(-24, -74), Ink);
             status = Label(badge, "FREE PLAY  /  DEVNET", 17, Accent, TextAnchor.MiddleLeft);
             status.rectTransform.offsetMin = new Vector2(18, 0);
 
             lobby = Panel(canvas, "Lobby", new Vector2(0, .5f), new Vector2(0, .5f),
-                new Vector2(24, 132), new Vector2(425, -151), Ink);
+                new Vector2(24, 180), new Vector2(425, -262), Ink);
             var eyebrow = LabelAt(lobby, "VEIL WARDEN", 18, Accent, 22, -22, 350, 28);
             eyebrow.fontStyle = FontStyle.Bold;
             var heading = LabelAt(lobby, "DEAD DROP", 54, White, 20, -51, 375, 72);
@@ -161,7 +166,75 @@ namespace DeadDrop.Gameplay
             if (status.text != value) status.text = value;
         }
 
-        public void SetBusy(bool busy) => play.interactable = practice.interactable = !busy;
+        public void SetBusy(bool busy)
+        {
+            play.interactable = practice.interactable = !busy;
+            if (joinCode != null) joinCode.interactable = watchRaid.interactable = codeField.interactable = !busy;
+        }
+
+        // ------------------------------------------------------------------ Phase 4: lobbies and spectating
+
+        /// Join code (private lobbies), WATCH RAID (spectate / big screen) and the lobby seat readout.
+        public void AddLobbyOptions(Action<string> join, Action<string> watch)
+        {
+            var upperLeft = new Vector2(0, 1);
+            var field = Panel(lobby, "Join code", upperLeft, upperLeft, new Vector2(21, -272), new Vector2(196, -323),
+                new Color32(30, 44, 48, 255));
+            field.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            codeField = field.gameObject.AddComponent<UnityEngine.UI.InputField>();
+            var typed = Label(field, "", 22, White, TextAnchor.MiddleCenter);
+            typed.supportRichText = false;
+            var hint = Label(field, "RAID CODE", 17, new Color(1, 1, 1, .35f), TextAnchor.MiddleCenter);
+            codeField.textComponent = typed;
+            codeField.placeholder = hint;
+            codeField.contentType = UnityEngine.UI.InputField.ContentType.IntegerNumber;
+            codeField.characterLimit = 9;
+            joinCode = Button(lobby, "JOIN CODE", 204, -272, 174, 51, new Color32(43, 65, 68, 255), White,
+                () => join(codeField.text.Trim()));
+            watchRaid = Button(lobby, "WATCH RAID", 21, -333, 357, 51, new Color32(28, 40, 44, 255), Accent,
+                () => watch(codeField.text.Trim()));
+            lobbyInfo = LabelAt(lobby, "", 15, White, 22, -392, 357, 40);
+            lobbyInfo.alignment = TextAnchor.UpperLeft;
+        }
+
+        public void HideLobby() => lobby.gameObject.SetActive(false);
+
+        public void SetCode(string code)
+        {
+            if (codeField != null) codeField.text = code;
+        }
+
+        public void SetLobbyInfo(string value)
+        {
+            if (lobbyInfo != null && lobbyInfo.text != value) lobbyInfo.text = value;
+        }
+
+        public void BindSpectator(Action previous, Action next, Action overview, Action leave)
+        {
+            var bottom = new Vector2(.5f, 0);
+            spectator = Panel(root, "Spectator", bottom, bottom, new Vector2(-430, 128), new Vector2(430, 24), Ink);
+            spectatorLabel = LabelAt(spectator, "", 18, Accent, 16, -8, 828, 36);
+            spectatorLabel.alignment = TextAnchor.MiddleCenter;
+            spectatorLabel.fontStyle = FontStyle.Bold;
+            var dark = new Color32(43, 65, 68, 255);
+            Button(spectator, "<  PREV", 16, -50, 190, 44, dark, White, previous);
+            Button(spectator, "NEXT  >", 222, -50, 190, 44, dark, White, next);
+            Button(spectator, "OVERVIEW", 428, -50, 190, 44, dark, White, overview);
+            Button(spectator, "LEAVE", 634, -50, 210, 44, Accent, Ink, leave);
+            spectator.gameObject.SetActive(false);
+        }
+
+        public void SetSpectator(bool watching, string label = null)
+        {
+            if (spectator == null) return;
+            if (spectator.gameObject.activeSelf != watching) spectator.gameObject.SetActive(watching);
+            if (watching)
+            {
+                lobby.gameObject.SetActive(false);
+                hud.gameObject.SetActive(false);
+                if (label != null && spectatorLabel.text != label) spectatorLabel.text = label;
+            }
+        }
 
         public void SetRaidReadout(bool visible)
         {
@@ -234,6 +307,7 @@ namespace DeadDrop.Gameplay
 
         public void SetPlaying(bool playing)
         {
+            SetSpectator(false);
             lobby.gameObject.SetActive(!playing);
             hud.gameObject.SetActive(playing);
         }

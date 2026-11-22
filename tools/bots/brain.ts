@@ -62,7 +62,14 @@ export async function blast(a: Agent, ixs: TransactionInstruction[], blockhash: 
 }
 
 /** One decision step for one agent. `raid` and `players` are the latest decoded onchain states. */
-export async function step(dd: DeadDrop, raidPk: PublicKey, raid: any, players: any[], me: any, a: Agent, blockhash: string, opts: { shoot: boolean; bagNonEmpty: boolean; extractEarly?: boolean }) {
+/** Three bot skill levels (PRD F17): how far they notice you, how often they cast, and how well they aim. */
+export const SKILLS = [
+  { name: "rookie", sightCm: 700, fireGapTicks: 46, aimErrorRad: 0.32 },
+  { name: "regular", sightCm: 1000, fireGapTicks: 30, aimErrorRad: 0.14 },
+  { name: "veteran", sightCm: 1300, fireGapTicks: 18, aimErrorRad: 0.04 },
+];
+
+export async function step(dd: DeadDrop, raidPk: PublicKey, raid: any, players: any[], me: any, a: Agent, blockhash: string, opts: { shoot: boolean; bagNonEmpty: boolean; extractEarly?: boolean; skill?: number }) {
   if (!me || me.status !== 0 || raid.state !== 3) return;
   const t = raid.tick;
   const R = raid.rules;
@@ -111,16 +118,19 @@ export async function step(dd: DeadDrop, raidPk: PublicKey, raid: any, players: 
     if (Math.hypot(dx - px, dy - py) < 140) { await blast(a, [await dd.toggleDoorIx(raidPk, owner, signer, d)], blockhash, "toggle_door"); break; }
   }
   // Shoot the nearest visible enemy now and then (Free Play bots / test players).
-  if (opts.shoot && t - a.lastFire > 30) {
+  const skill = SKILLS[opts.skill ?? 1];
+  if (opts.shoot && t - a.lastFire > skill.fireGapTicks) {
     let target: any = null, td = 1e9;
     for (const p of players) {
       if (!p || p.index === me.index || p.status !== 0) continue;
       const d = Math.hypot(p.x - px, p.y - py);
-      if (d < 1000 && d < td && los(px, py, p.x, p.y, raid.doors)) { td = d; target = p; }
+      if (d < skill.sightCm && d < td && los(px, py, p.x, p.y, raid.doors)) { td = d; target = p; }
     }
     if (target) {
       a.lastFire = t;
-      await blast(a, [await dd.fireIx(raidPk, owner, signer, target.owner, t, Math.round((target.x - px) / 4), Math.round((target.y - py) / 4))], blockhash, "fire");
+      const err = (Math.random() * 2 - 1) * skill.aimErrorRad, cos = Math.cos(err), sin = Math.sin(err);
+      const ax = (target.x - px) / 4, ay = (target.y - py) / 4;
+      await blast(a, [await dd.fireIx(raidPk, owner, signer, target.owner, t, Math.round(ax * cos - ay * sin), Math.round(ax * sin + ay * cos))], blockhash, "fire");
       return;
     }
   }

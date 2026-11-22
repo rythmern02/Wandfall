@@ -88,6 +88,7 @@ namespace DeadDrop.Gameplay
             uint lastCastTick;
             bool hasCastBaseline;
             readonly List<Sample> samples = new();
+            TextMesh nameplate;
             Vector3 velocity;
             int animationState = Idle;
             public Vector3 Position => root.position;
@@ -119,6 +120,27 @@ namespace DeadDrop.Gameplay
             }
 
             public void Cast(SpellKind spell) => gesture.Cast(spell);
+
+            /// Floating name over a remote Warden; bots are tagged BOT (PRD F17).
+            public void Label(string text, bool bot)
+            {
+                if (nameplate == null)
+                {
+                    var go = new GameObject("Nameplate");
+                    go.transform.SetParent(root, false);
+                    go.transform.localPosition = Vector3.up * 2.18f;
+                    nameplate = go.AddComponent<TextMesh>();
+                    var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    nameplate.font = font;
+                    go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+                    nameplate.fontSize = 48;
+                    nameplate.characterSize = .02f;
+                    nameplate.anchor = TextAnchor.MiddleCenter;
+                    nameplate.fontStyle = FontStyle.Bold;
+                }
+                if (nameplate.text != text) nameplate.text = text;
+                nameplate.color = bot ? new Color(1f, .78f, .38f) : new Color(.9f, .94f, 1f);
+            }
 
             public bool ObserveCast(uint tick)
             {
@@ -175,7 +197,24 @@ namespace DeadDrop.Gameplay
                 var b = samples.Count > 1 ? samples[1] : a;
                 float fraction = b.Time > a.Time ? Mathf.Clamp01((float)((time - a.Time) / (b.Time - a.Time))) : 0;
                 Pose(Vector3.Lerp(a.Position, b.Position, fraction), Quaternion.Slerp(a.Rotation, b.Rotation, fraction));
+                if (nameplate != null && Camera.main is { } cam) nameplate.transform.rotation = cam.transform.rotation;
             }
+
+            public void ShowLabel(bool show)
+            {
+                if (nameplate != null) nameplate.gameObject.SetActive(show);
+            }
+
+            /// Bigger, higher name tags for the overview camera.
+            public void LabelScale(float scale)
+            {
+                if (nameplate == null) return;
+                nameplate.transform.localScale = Vector3.one * scale;
+                nameplate.transform.localPosition = Vector3.up * (2.18f + (scale - 1) * .6f);
+            }
+
+            /// The authoritative aim, for the spectator camera.
+            public Quaternion Aim => samples.Count > 0 ? samples[samples.Count - 1].Rotation : root.rotation;
         }
 
         public void Configure(WarehouseMap warehouse, Transform shoulderPivot, CinemachineCamera cameraRig,
@@ -198,11 +237,15 @@ namespace DeadDrop.Gameplay
             overlay = new RaidOverlay(transform, map, JoinRaid, StartPreview, Cast, CastWard, SelectSpell, Interact,
                 SelectItem, () => ApplyBagItem(false), () => ApplyBagItem(true), () => Focus(false));
             spellEffects = new SpellEffects(transform, spellLight, spellSounds);
-            feel = new RaidFeel(transform, spellLight, RaidAgain);
+            feel = new RaidFeel(transform, spellLight, RaidAgain, StartSpectating);
+            overlay.AddLobbyOptions(JoinCode, WatchCode);
+            overlay.BindSpectator(() => CycleSpectate(-1), () => CycleSpectate(1), SpectateOverview, LeaveSpectating);
             hazardEffects = new RaidHazardEffects(transform, map, spellLight);
             local = new Actor(operatorModel, operatorController, transform, true);
             position = map.PreviewSpawn;
             PlaceLocal(position, true);
+            ReadLaunchLink(Application.absoluteURL);
+            Application.deepLinkActivated += ReadLaunchLink;
         }
 
         void StartPreview()
@@ -230,11 +273,15 @@ namespace DeadDrop.Gameplay
             LockCursor();
         }
 
-        void JoinRaid()
+        void JoinRaid() => JoinRaid(null, false);
+
+        void JoinRaid(ulong? code, bool watch)
         {
             if (waiting || live) return;
             waiting = true;
+            watching = watch;
             overlay.SetBusy(true);
+            overlay.SetLobbyInfo("");
             net?.Dispose();
             net = new RaidNet();
             net.Status += overlay.SetStatus;
@@ -242,12 +289,17 @@ namespace DeadDrop.Gameplay
             net.PlayerChanged += OnPlayer;
             net.BagChanged += OnBag;
             net.LogChanged += state => killLog = state;
-            JoinAsync().Forget();
+            net.LobbyChanged += OnLobby;
+            JoinAsync(code, watch).Forget();
         }
 
-        async UniTaskVoid JoinAsync()
+        async UniTaskVoid JoinAsync(ulong? code, bool watch)
         {
-            try { await net.Join(); }
+            try
+            {
+                if (watch) await net.Watch(code);
+                else await net.Join(code);
+            }
             catch (OperationCanceledException) { }
             catch (Exception e)
             {
@@ -255,6 +307,7 @@ namespace DeadDrop.Gameplay
                 overlay.SetStatus(e.Message);
                 overlay.SetBusy(false);
                 waiting = false;
+                watching = false;
                 net.Dispose();
                 net = null;
             }
@@ -275,7 +328,9 @@ namespace DeadDrop.Gameplay
                     (state[Layout.RaidExtractedMask] & (1 << casterState[Layout.PlayerIndex])) != 0);
                 overlay.SetStatus(escaped ? "EXTRACTED  /  RAID COMPLETE" : "RAID COMPLETE");
                 Cursor.lockState = CursorLockMode.None;
-                ShowResults();
+                EndSpectatorView();
+                ShowResults(true);
+                if (feel.ResultsVisible) overlay.HideLobby();
                 return;
             }
             raidState = state;
@@ -292,7 +347,9 @@ namespace DeadDrop.Gameplay
                 overlay.SetPlaying(true);
                 overlay.SetRaidReadout(true);
                 overlay.SetBag("BAG  /  CONNECTING");
-                LockCursor();
+                overlay.SetLobbyInfo("");
+                if (watching) StartSpectating(overviewFirst: true);
+                else LockCursor();
             }
         }
 
@@ -300,7 +357,7 @@ namespace DeadDrop.Gameplay
         {
             bool active = state[Layout.PlayerStatus] == 0;
             var point = new Vector2Int(Layout.I32(state, Layout.PlayerX), Layout.I32(state, Layout.PlayerY));
-            if (key == net.LocalPlayer.Key)
+            if (net.LocalPlayer != null && key == net.LocalPlayer.Key)
             {
                 var counter = Layout.U64(state, Layout.PlayerLastCounter);
                 if (counter < acknowledged) return;
@@ -337,6 +394,8 @@ namespace DeadDrop.Gameplay
                 FeelRemote(key, state, point);
                 if (!remotes.TryGetValue(key, out var actor))
                     remotes.Add(key, actor = new Actor(operatorModel, operatorController, transform, false));
+                bool bot = state[Layout.PlayerIsBot] != 0;
+                actor.Label(bot ? $"BOT  ·  WARDEN {state[Layout.PlayerIndex] + 1}" : $"WARDEN {state[Layout.PlayerIndex] + 1}", bot);
                 actor.Show(active);
                 if (!active) return;
                 var aim = new Vector3(BitConverter.ToInt16(state, Layout.PlayerAimX), 0,
@@ -396,7 +455,7 @@ namespace DeadDrop.Gameplay
                 if (bagCursor) Cursor.lockState = CursorLockMode.None;
                 else LockCursor();
             }
-            if (!Application.isMobilePlatform && !bagCursor && Mouse.current?.leftButton.wasPressedThisFrame == true)
+            if (!Application.isMobilePlatform && !bagCursor && !spectating && Mouse.current?.leftButton.wasPressedThisFrame == true)
                 LockCursor();
 
             ReadControls(out var move, out var look, out bool sprint);
@@ -458,9 +517,11 @@ namespace DeadDrop.Gameplay
                 if (pending.RemoveAll(frame => now - frame.SentAt > 1) > 0) Reconcile();
                 foreach (var remote in remotes.Values) remote.Interpolate(now);
                 if (alive) overlay.SetStatus(ready ? "PRIVATE ROLLUP  /  LIVE" : "PRIVATE ROLLUP  /  RECONNECTING");
+                else if (watching || spectating) overlay.SetStatus(net.Receiving ? $"RAID #{net.RaidId}  /  SPECTATING" : "PRIVATE ROLLUP  /  RECONNECTING");
             }
             correction *= Mathf.Exp(-dt * 14);
             PlaceLocal(map.Slide(position, Round(partial)), false);
+            if (spectating) SpectatorFrame(dt, now);
             FeelFrame(sprint, dt, now);
             overlay.SetStick(touchMovement, Stick);
         }
@@ -851,6 +912,7 @@ namespace DeadDrop.Gameplay
         void OnDisable() => EnhancedTouchSupport.Disable();
         void OnDestroy()
         {
+            Application.deepLinkActivated -= ReadLaunchLink;
             net?.Dispose();
             spellEffects?.Release();
             hazardEffects?.Dispose();

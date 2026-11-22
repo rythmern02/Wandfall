@@ -17,6 +17,10 @@ namespace DeadDrop.Gameplay
             public float SecondsAlive;
             public int Kills, Crates;
             public string Extracted, RecordUrl;
+            /// Replaces the stat lines (used for spectators who watched without playing).
+            public string Body;
+            /// The raid is still running: offer to watch the rest of it.
+            public bool CanSpectate;
         }
 
         readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -26,7 +30,8 @@ namespace DeadDrop.Gameplay
         readonly Text hitMarker, popup, killcamLabel;
         readonly GameObject resultsPanel;
         readonly Text resultsTitle, resultsBody;
-        readonly Action raidAgain;
+        readonly Action raidAgain, spectate;
+        readonly GameObject spectateButton;
         string recordUrl;
         readonly AudioSource ui;
         readonly AudioClip stepClip, hitClip, killClip, hurtClip;
@@ -48,11 +53,13 @@ namespace DeadDrop.Gameplay
 
         public bool KillcamActive(double now) => killcamUntil > 0 && now < killcamUntil;
         public bool ResultsVisible => resultsPanel.activeSelf;
+        public void HideResults() => resultsPanel.SetActive(false);
 
-        public RaidFeel(Transform owner, Material light, Action raidAgain)
+        public RaidFeel(Transform owner, Material light, Action raidAgain, Action spectate)
         {
             this.owner = owner;
             this.raidAgain = raidAgain;
+            this.spectate = spectate;
             var go = new GameObject("Raid feel", typeof(Canvas), typeof(CanvasScaler));
             go.transform.SetParent(owner, false);
             canvas = go.GetComponent<Canvas>();
@@ -76,18 +83,23 @@ namespace DeadDrop.Gameplay
             resultsPanel = new GameObject("Results", typeof(Image));
             resultsPanel.transform.SetParent(go.transform, false);
             var rt = (RectTransform)resultsPanel.transform;
-            rt.sizeDelta = new Vector2(760, 520);
+            rt.sizeDelta = new Vector2(800, 520);
             resultsPanel.GetComponent<Image>().color = new Color(.035f, .04f, .07f, .94f);
             resultsTitle = Label(resultsPanel.transform, "Results title", "", 44, new Vector2(0, 190), new Vector2(700, 70));
             resultsTitle.fontStyle = FontStyle.Bold;
             resultsBody = Label(resultsPanel.transform, "Results body", "", 24, new Vector2(0, 20), new Vector2(680, 260));
             resultsBody.alignment = TextAnchor.UpperCenter;
-            Button(resultsPanel.transform, "RAID AGAIN", new Vector2(-170, -200), new Color(.78f, .86f, 1f), () =>
+            Button(resultsPanel.transform, "RAID AGAIN", new Vector2(-245, -200), new Color(.78f, .86f, 1f), () =>
             {
                 resultsPanel.SetActive(false);
                 this.raidAgain();
             });
-            Button(resultsPanel.transform, "VIEW RAID RECORD", new Vector2(170, -200), new Color(.2f, .23f, .3f), () =>
+            spectateButton = Button(resultsPanel.transform, "SPECTATE", new Vector2(0, -200), new Color(.3f, .42f, .4f), () =>
+            {
+                resultsPanel.SetActive(false);
+                this.spectate();
+            });
+            Button(resultsPanel.transform, "RAID RECORD", new Vector2(245, -200), new Color(.2f, .23f, .3f), () =>
             {
                 if (!string.IsNullOrEmpty(recordUrl)) Application.OpenURL(recordUrl);
             });
@@ -237,8 +249,10 @@ namespace DeadDrop.Gameplay
             resultsTitle.text = r.Outcome;
             resultsTitle.color = r.Outcome.StartsWith("EXTRACTED", StringComparison.Ordinal) ? new Color(.55f, 1f, .85f) : new Color(1f, .55f, .5f);
             int m = (int)r.SecondsAlive / 60, s = (int)r.SecondsAlive % 60;
-            resultsBody.text = $"{r.Detail}\n\nTIME ALIVE   {m}:{s:00}\nELIMINATIONS   {r.Kills}\nRELICS OPENED   {r.Crates}\n" +
-                               $"EXTRACTED WITH   {r.Extracted}";
+            resultsBody.text = r.Body != null ? $"{r.Detail}\n\n{r.Body}"
+                : $"{r.Detail}\n\nTIME ALIVE   {m}:{s:00}\nELIMINATIONS   {r.Kills}\nRELICS OPENED   {r.Crates}\n" +
+                  $"EXTRACTED WITH   {r.Extracted}";
+            spectateButton.SetActive(r.CanSpectate);
             resultsPanel.SetActive(true);
             Cursor.lockState = CursorLockMode.None;
         }
@@ -376,18 +390,19 @@ namespace DeadDrop.Gameplay
             return text;
         }
 
-        void Button(Transform parent, string label, Vector2 position, Color color, Action onClick)
+        GameObject Button(Transform parent, string label, Vector2 position, Color color, Action onClick)
         {
             var go = new GameObject(label, typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform;
             rt.anchoredPosition = position;
-            rt.sizeDelta = new Vector2(300, 70);
+            rt.sizeDelta = new Vector2(230, 70);
             go.GetComponent<Image>().color = color;
             go.GetComponent<Button>().onClick.AddListener(() => onClick());
-            var text = Label(go.transform, "Label", label, 22, Vector2.zero, new Vector2(300, 70));
+            var text = Label(go.transform, "Label", label, 22, Vector2.zero, new Vector2(230, 70));
             text.fontStyle = FontStyle.Bold;
             text.color = color.grayscale > .5f ? new Color(.05f, .06f, .1f) : Color.white;
+            return go;
         }
     }
 

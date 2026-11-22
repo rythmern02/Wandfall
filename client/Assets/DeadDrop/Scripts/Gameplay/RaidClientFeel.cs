@@ -60,8 +60,12 @@ namespace DeadDrop.Gameplay
                     feel.ExtractRing("local", local.Position, alive ? ExtractProgress(casterState, extractTicks) : 0);
             }
             feel.Apply(pivot, dt, now);
-            if (live && casterState != null && !alive && !resultsShown && !feel.KillcamActive(now))
-                ShowResults();
+            if (live && casterState != null && !alive && !resultsShown && !spectating && !feel.KillcamActive(now))
+            {
+                // PRD F5: kill-cam, then the Warden becomes a spectator (extracted Wardens see results first).
+                if (extracted) ShowResults();
+                else StartSpectating(overviewFirst: false);
+            }
         }
 
         float ExtractProgress(byte[] state, int extractTicks)
@@ -72,9 +76,14 @@ namespace DeadDrop.Gameplay
             return (net.Tick - start) / (float)Mathf.Max(1, extractTicks);
         }
 
-        void ShowResults()
+        void ShowResults(bool final = false)
         {
-            if (resultsShown || casterState == null) return;
+            if (resultsShown && !final) return;
+            if (casterState == null)
+            {
+                if (watching) ShowWatcherResults(final);
+                return;
+            }
             resultsShown = true;
             int status = casterState[Layout.PlayerStatus];
             double ms = raidState != null ? Layout.U16(raidState, Layout.RaidRules + Layout.RuleTickMs) : 50;
@@ -105,12 +114,14 @@ namespace DeadDrop.Gameplay
                 Crates = casterState[Layout.PlayerCratesOpened],
                 Extracted = extractedWith,
                 RecordUrl = net != null ? $"https://explorer.solana.com/address/{net.RaidAddress}?cluster=devnet" : null,
+                CanSpectate = live && !final,
             });
         }
 
         /// Results screen → straight back into the next Free Play lobby (one more wallet approval).
         void RaidAgain()
         {
+            bool watchNext = watching;
             net?.Dispose();
             net = null;
             foreach (var actor in remotes.Values) actor.Show(false);
@@ -129,8 +140,11 @@ namespace DeadDrop.Gameplay
             overlay.SetPlaying(false);
             overlay.SetBusy(false);
             position = map.PreviewSpawn;
+            EndSpectatorView();
+            watching = false;
+            local.Show(true);
             PlaceLocal(position, true);
-            JoinRaid();
+            JoinRaid(null, watchNext);
         }
     }
 }

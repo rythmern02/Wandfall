@@ -38,6 +38,9 @@ namespace DeadDrop.Chain
         int sendsInFlight;
         public bool Connected => live && blockhash != null && socket?.State == WebSocketState.Open &&
             Time.realtimeSinceStartupAsDouble - lastRaidUpdate <= 3;
+        /// Rollup state is arriving (spectators have no blockhash, so they use this instead of Connected).
+        public bool Receiving => live && socket?.State == WebSocketState.Open &&
+            Time.realtimeSinceStartupAsDouble - lastRaidUpdate <= 3;
         public uint Tick => latestTick;
         public PublicKey LocalPlayer { get; private set; }
         /// The raid account (for the public raid-record link).
@@ -47,28 +50,53 @@ namespace DeadDrop.Chain
         public event Action<byte[]> BagChanged;
         public event Action<byte[]> LogChanged;
         public event Action<string> Status;
+        /// Lobby seats while waiting on Solana: (joined, seats, private lobby).
+        public event Action<int, int, bool> LobbyChanged;
+        /// Watching without a seat: no wallet, no bag, no inputs (spectators and the big screen).
+        public bool Spectating { get; private set; }
+        public ulong RaidId { get; private set; }
 
-        public async UniTask Join()
+        static bool OpenLobby(byte[] lobby) => lobby != null && lobby.Length > Layout.RaidPlayerCount &&
+            lobby[Layout.RaidState] == (byte)RaidState.Lobby && lobby[Layout.RaidPlayerCount] < lobby[Layout.RaidRules + 1];
+
+        async UniTask<ulong> RaidsCreated()
         {
-            var ct = lifetime.Token;
             var config = await ReadBase(Pdas.Config());
             if (config == null || config.Length < Layout.ConfigRaidsCreated + 8)
                 throw new InvalidOperationException("Devnet config is unavailable.");
-            ulong created = Layout.U64(config, Layout.ConfigRaidsCreated);
+            return Layout.U64(config, Layout.ConfigRaidsCreated);
+        }
+
+        /// Join the newest open Free Play lobby, or the private / Free Play lobby with this code (raid number).
+        public async UniTask Join(ulong? code = null)
+        {
+            var ct = lifetime.Token;
+            ulong created = await RaidsCreated();
             byte[] lobby = null;
             ulong id = 0;
-            for (ulong i = 0; i < Math.Min(created, 8); i++)
+            if (code is ulong wanted)
             {
-                id = created - 1 - i;
+                if (wanted >= created) throw new InvalidOperationException($"No raid #{wanted} yet.");
+                id = wanted;
                 raid = Pdas.Raid(id);
                 lobby = await ReadBase(raid);
                 ct.ThrowIfCancellationRequested();
-                if (lobby != null && lobby.Length > Layout.RaidPlayerCount &&
-                    lobby[Layout.RaidState] == (byte)RaidState.Lobby && lobby[Layout.RaidMode] == 0 &&
-                    lobby[Layout.RaidPlayerCount] < lobby[Layout.RaidRules + 1]) break;
-                lobby = null;
+                if (!OpenLobby(lobby)) throw new InvalidOperationException($"Raid #{id} has started or is full. Try WATCH RAID.");
             }
-            if (lobby == null) throw new InvalidOperationException("No open Free Play raid. Start the devnet keeper.");
+            else
+            {
+                for (ulong i = 0; i < Math.Min(created, 8); i++)
+                {
+                    id = created - 1 - i;
+                    raid = Pdas.Raid(id);
+                    lobby = await ReadBase(raid);
+                    ct.ThrowIfCancellationRequested();
+                    if (OpenLobby(lobby) && lobby[Layout.RaidMode] == 0) break;
+                    lobby = null;
+                }
+                if (lobby == null) throw new InvalidOperationException("No open Free Play raid. Start the devnet keeper (keeper/host.ts).");
+            }
+            RaidId = id;
 
             Status?.Invoke($"Raid #{id}  ·  Connect devnet wallet");
             var account = Web3.Account ?? await Web3.Instance.LoginWalletAdapter();
@@ -120,7 +148,62 @@ namespace DeadDrop.Chain
             ct.ThrowIfCancellationRequested();
 
             Status?.Invoke($"Raid #{id}  ·  Waiting for the keeper");
+            WatchLobby().Forget();
             Reconnect().Forget();
+        }
+
+        /// Spectate a raid without joining: the raid with this code, else the newest raid that is live
+        /// (or about to start). Reads only public accounts; bags stay private (no hidden-info leak).
+        public async UniTask Watch(ulong? code = null)
+        {
+            var ct = lifetime.Token;
+            ulong created = await RaidsCreated();
+            ulong id = code ?? ulong.MaxValue;
+            if (code is ulong wanted && wanted >= created) throw new InvalidOperationException($"No raid #{wanted} yet.");
+            if (code == null)
+            {
+                ulong lobbyId = ulong.MaxValue;
+                for (ulong i = 0; i < Math.Min(created, 8) && id == ulong.MaxValue; i++)
+                {
+                    ulong candidate = created - 1 - i;
+                    var info = (await baseRpc.GetAccountInfoAsync(Pdas.Raid(candidate), Commitment.Confirmed)).Result?.Value;
+                    ct.ThrowIfCancellationRequested();
+                    if (info == null) continue;
+                    if (info.Owner != Ids.Game.Key) id = candidate; // delegated to the rollup: live now
+                    else if (lobbyId == ulong.MaxValue && info.Data?.Count > 0 &&
+                             OpenLobby(Convert.FromBase64String(info.Data[0]))) lobbyId = candidate;
+                }
+                if (id == ulong.MaxValue) id = lobbyId;
+                if (id == ulong.MaxValue) throw new InvalidOperationException("No raid to watch right now.");
+            }
+            RaidId = id;
+            raid = Pdas.Raid(id);
+            raidLog = Pdas.RaidLog(raid);
+            Spectating = true;
+            session = new Account(); // throwaway key for the rollup auth token; it can't read any bag
+            Status?.Invoke($"Watching raid #{id}");
+            WatchLobby().Forget();
+            Reconnect().Forget();
+        }
+
+        /// Seat count from Solana until the raid is delegated to the rollup.
+        async UniTaskVoid WatchLobby()
+        {
+            var ct = lifetime.Token;
+            try
+            {
+                while (!live && !finished && !ct.IsCancellationRequested)
+                {
+                    var lobby = await ReadBase(raid);
+                    if (ct.IsCancellationRequested || live) return;
+                    if (lobby != null && lobby.Length > Layout.RaidPlayerCount && lobby[Layout.RaidState] == (byte)RaidState.Lobby)
+                        LobbyChanged?.Invoke(lobby[Layout.RaidPlayerCount], lobby[Layout.RaidRules + 1], lobby[Layout.RaidMode] != 0);
+                    else if (lobby == null) LobbyChanged?.Invoke(-1, 0, false); // delegated: starting
+                    await UniTask.Delay(1500, cancellationToken: ct);
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception) { /* Best-effort readout. The rollup feed drives the raid. */ }
         }
 
         async UniTask<byte[]> ReadBase(PublicKey key)
@@ -192,7 +275,7 @@ namespace DeadDrop.Chain
                     foreach (var player in playerAccounts) Subscribe(player).Forget();
                     if (live)
                     {
-                        Subscribe(localBag).Forget();
+                        if (localBag != null) Subscribe(localBag).Forget();
                         Subscribe(raidLog).Forget();
                     }
                 }
@@ -200,13 +283,13 @@ namespace DeadDrop.Chain
             }
 
             double now = Time.realtimeSinceStartupAsDouble;
-            if (live && socket?.State == WebSocketState.Open && now >= nextBagSubscription &&
+            if (live && localBag != null && socket?.State == WebSocketState.Open && now >= nextBagSubscription &&
                 !requests.ContainsValue(localBag) && !subscriptions.ContainsValue(localBag))
             {
                 nextBagSubscription = now + 3;
                 Subscribe(localBag).Forget();
             }
-            if (socket?.State == WebSocketState.Open && live && !refreshing && now >= nextBlockhash)
+            if (socket?.State == WebSocketState.Open && live && !Spectating && !refreshing && now >= nextBlockhash)
                 RefreshBlockhash().Forget();
             // A lobby can be quiet before delegation. Active raids receive crank updates at 20 Hz.
             if ((socket == null || socket.State != WebSocketState.Open) && now - feedStarted >= 2 ||
@@ -238,7 +321,7 @@ namespace DeadDrop.Chain
                 {
                     if (json["result"]?.Type != JTokenType.Integer)
                     {
-                        if (requested.Equals(localBag))
+                        if (localBag != null && requested.Equals(localBag))
                         {
                             nextBagSubscription = Time.realtimeSinceStartupAsDouble + 3;
                             return;
@@ -313,7 +396,7 @@ namespace DeadDrop.Chain
                 }
                 return;
             }
-            if (key.Equals(localBag))
+            if (localBag != null && key.Equals(localBag))
             {
                 if (state.Length < Layout.BagItems + Layout.BagSlots * Layout.ItemSize) return;
                 slots[key.Key] = slot;

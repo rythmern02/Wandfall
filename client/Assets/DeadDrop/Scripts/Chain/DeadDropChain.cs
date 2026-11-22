@@ -58,6 +58,7 @@ namespace DeadDrop.Chain
         public const int PlayerAimX = 83, PlayerAimY = 85, PlayerWeapons = 89, PlayerActive = 91, PlayerAmmo = 92;
         public const int PlayerReloading = 94, PlayerNextFire = 99;
         public const int PlayerStatus = 74, PlayerX = 75, PlayerY = 79, PlayerLastCounter = 103;
+        public const int PlayerIsBot = 73;
         public const int PlayerIndex = 72, PlayerHealth = 87, PlayerArmour = 88, PlayerLastDamageTick = 121;
         public const int PlayerOpening = 131, PlayerOpenStart = 132, PlayerExtractExit = 136, PlayerExtractStart = 137;
         public const int BagItems = 72, BagSlots = 6, ItemSize = 10;

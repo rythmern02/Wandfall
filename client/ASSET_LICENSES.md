@@ -61,3 +61,8 @@ sound cues are synthesized by `tools/art/spell_audio.py` without samples.
 - Footstep, hit tick, elimination chime and hurt thump are synthesized in code at runtime
   (`Scripts/Gameplay/RaidFeel.cs`). No samples, no third-party audio.
 - The red screen-edge vignette is generated in code. No texture asset.
+
+## Tools (not shipped in the game)
+
+- `qrcode-terminal` 0.12.0 (Apache-2.0), used by `tools/keeper/host.ts` to print private-lobby QR codes.
+
