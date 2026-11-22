@@ -21,6 +21,7 @@ namespace DeadDrop.Gameplay
         {
             public readonly LineRenderer[] Lines = new LineRenderer[Strokes];
             public AudioSource Sound;
+            public Light Flash;
             public double StartedAt;
             public float Lifetime, Width;
             public int Count;
@@ -46,6 +47,12 @@ namespace DeadDrop.Gameplay
                 var effect = new GameObject("Cast effect").transform;
                 effect.SetParent(owner, false);
                 var burst = new Burst { Sound = CreateAudio(effect) };
+                // Cast flash at the wand tip (the "muzzle flash"): spell-coloured, ~0.12 s.
+                burst.Flash = effect.gameObject.AddComponent<Light>();
+                burst.Flash.type = LightType.Point;
+                burst.Flash.range = 5;
+                burst.Flash.shadows = LightShadows.None;
+                burst.Flash.intensity = 0;
                 for (int line = 0; line < Strokes; line++)
                 {
                     burst.Lines[line] = CreateLine("Spell stroke", effect, glows[0], .035f, true);
@@ -125,6 +132,9 @@ namespace DeadDrop.Gameplay
             burst.Sound.PlayOneShot(clips[(int)spell]);
             if (voices[(int)spell] != null) burst.Sound.PlayOneShot(voices[(int)spell], 1.6f);
             burst.StartedAt = now;
+            burst.Flash.transform.position = origin;
+            burst.Flash.color = SpellCatalog.Color(spell);
+            burst.Flash.intensity = spell == SpellKind.Scatter ? 7 : 5;
 
             // Torpora: crimson jagged bolt. Mortis Verbum: thick emerald jet with coiling tendrils.
             burst.Count = spell == SpellKind.Scatter ? 5 : spell == SpellKind.Beam ? 3 : 3;
@@ -179,6 +189,8 @@ namespace DeadDrop.Gameplay
             {
                 if (burst.Count == 0) continue;
                 float amount = Mathf.Clamp01((float)(now - burst.StartedAt) / burst.Lifetime);
+                float flashAge = (float)(now - burst.StartedAt);
+                burst.Flash.intensity = flashAge < .12f ? burst.Flash.intensity * (1 - flashAge / .12f) : 0;
                 for (int i = 0; i < burst.Count; i++)
                 {
                     var line = burst.Lines[i];

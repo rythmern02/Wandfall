@@ -40,6 +40,8 @@ namespace DeadDrop.Chain
             Time.realtimeSinceStartupAsDouble - lastRaidUpdate <= 3;
         public uint Tick => latestTick;
         public PublicKey LocalPlayer { get; private set; }
+        /// The raid account (for the public raid-record link).
+        public PublicKey RaidAddress => raid;
         public event Action<byte[]> RaidChanged;
         public event Action<string, byte[]> PlayerChanged;
         public event Action<byte[]> BagChanged;

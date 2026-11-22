@@ -109,7 +109,7 @@ no Unity paid services are used. Packages added: Solana SDK, Cinemachine 3.1.7; 
 - The Moonroot Grove environment replaces the Warehouse visuals on its existing 64×64 raid grid. The two blocked cover blocks at x=24–25, rows 29–30 and 34–35, are the hollow tree's buttresses. Rows 31–33 remain open through the lit chamber. The tree roof provides camera collision above the playable floor.
 - The forest changes presentation only. The onchain map, cover and door states, spawns, cache slots, exits, and damage rules use their existing data. The practice start is placed west of the hollow so players can find the chamber immediately.
 
-### D13. Original spells and the Veil Scholar (22 Nov)
+### D16. Original spells and the Veil Scholar (22 Nov)
 - **Not used:** Harry Potter names, film audio or Hogwarts look. You asked for "Expecto Patronum / Stupify / Avada Kedavra" with film clips (the MP3 metadata shows Zedge downloads; one is titled "Voldemort_Harry") and a Hogwarts uniform. Those are Warner Bros./Wizarding World IP and copyrighted recordings. A hackathon entry is still public (video, WebGL, repo), most submission terms require rights to all content, and the brief bans existing IP. So: original names, voices and uniform, same three roles.
 - **Spells (protocol slots unchanged):**
   - **Torpora** (slot 0, starting spell, pistol stats): crimson stunning bolt.
@@ -123,3 +123,12 @@ no Unity paid services are used. Packages added: Solana SDK, Cinemachine 3.1.7; 
   - Built by `tools/art/veil_scholar.py`; 19,041 triangles.
   - The real `Spell_Simple_Shoot` cast animation plays on an upper-body layer. The body turns toward movement (no strafe clips in the free pack) and snaps to aim while casting.
 - **Not yet:** a younger "Teen" body (only in the paid Source pack; I'd ask first), a female Scholar, and cloth simulation.
+
+### D17. Phase 3 game feel (22 Nov)
+- **Everything is driven by onchain state, not local guesses.** Hit markers and damage numbers fire when a Warden's vitality drops *and* their `last_hit_by` is my index. Damage flash, haptics and kill-cam fire from my own state (`last_damage_tick`, `death_cause`). No client-side hit prediction in R0, so feedback arrives one rollup round trip after the cast (~80–150 ms from the Mac).
+- **Red screen edge** (procedural vignette, no texture asset) flashes on damage and pulses for as long as the Collector is in lock-on or lunge on me; lock-on also fires a 400 ms vibration.
+- **Haptics:** Android vibrator via JNI (amplitude-free `vibrate(ms)`, `Handheld.Vibrate` fallback); WebGL `navigator.vibrate` (Android Chrome only; iOS Safari and desktop ignore it). Not felt on a real device yet.
+- **Footsteps:** walking ≈ 4 m audible radius, sprinting ≈ 20 m (PRD), spatialised for other Wardens.
+- **Extraction ring:** fills over the onchain extract time (`Rules.extract_ticks`, 5 s) for every Warden standing in an exit.
+- **Kill-cam:** 3 s, the camera swings to the killer (Warden, Collector) or orbits the body for storm deaths. Then the results screen: outcome, time alive, eliminations, relics opened, what was extracted (test tokens are paid at settlement), **RAID AGAIN** (one more wallet approval) and **VIEW RAID RECORD** (Solana Explorer, devnet).
+- **Sounds:** footstep, hit tick, elimination chime and hurt thump are synthesized at runtime (`RaidFeel.cs`), so there is no new third-party audio.

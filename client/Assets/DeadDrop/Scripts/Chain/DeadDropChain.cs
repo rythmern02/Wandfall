@@ -62,6 +62,8 @@ namespace DeadDrop.Chain
         public const int PlayerOpening = 131, PlayerOpenStart = 132, PlayerExtractExit = 136, PlayerExtractStart = 137;
         public const int BagItems = 72, BagSlots = 6, ItemSize = 10;
         public const int PlayerBagNonempty = 186;
+        public const int PlayerSprinting = 116, PlayerLastHitBy = 125, PlayerDeathTick = 126, PlayerDeathCause = 130;
+        public const int PlayerKills = 284, PlayerCratesOpened = 285, PlayerCollectorEscapes = 286;
         public const int LogKillCount = 40, LogKills = 41, KillSize = 9;
         public static ushort U16(byte[] d, int o) => BitConverter.ToUInt16(d, o);
         public static ulong U64(byte[] d, int o) => BitConverter.ToUInt64(d, o);

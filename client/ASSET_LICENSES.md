@@ -55,3 +55,9 @@ sound cues are synthesized by `tools/art/spell_audio.py` without samples.
 - Cast sounds are synthesized by `tools/art/spell_audio.py` (no samples).
 - Spoken incantations: none yet. If ElevenLabs clips are added in `Data/Spells/Voice/`, record here
   the plan they were generated on and its licence/attribution terms. The voices must not imitate a real actor.
+
+## Game feel (Phase 3)
+
+- Footstep, hit tick, elimination chime and hurt thump are synthesized in code at runtime
+  (`Scripts/Gameplay/RaidFeel.cs`). No samples, no third-party audio.
+- The red screen-edge vignette is generated in code. No texture asset.

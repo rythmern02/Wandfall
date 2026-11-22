@@ -198,6 +198,7 @@ namespace DeadDrop.Gameplay
             overlay = new RaidOverlay(transform, map, JoinRaid, StartPreview, Cast, CastWard, SelectSpell, Interact,
                 SelectItem, () => ApplyBagItem(false), () => ApplyBagItem(true), () => Focus(false));
             spellEffects = new SpellEffects(transform, spellLight, spellSounds);
+            feel = new RaidFeel(transform, spellLight, RaidAgain);
             hazardEffects = new RaidHazardEffects(transform, map, spellLight);
             local = new Actor(operatorModel, operatorController, transform, true);
             position = map.PreviewSpawn;
@@ -274,6 +275,7 @@ namespace DeadDrop.Gameplay
                     (state[Layout.RaidExtractedMask] & (1 << casterState[Layout.PlayerIndex])) != 0);
                 overlay.SetStatus(escaped ? "EXTRACTED  /  RAID COMPLETE" : "RAID COMPLETE");
                 Cursor.lockState = CursorLockMode.None;
+                ShowResults();
                 return;
             }
             raidState = state;
@@ -304,6 +306,7 @@ namespace DeadDrop.Gameplay
                 if (counter < acknowledged) return;
                 casterState = state;
                 RefreshLoadout();
+                FeelLocal(state);
                 if (!alive && active)
                 {
                     position = point;
@@ -324,12 +327,14 @@ namespace DeadDrop.Gameplay
                     extracted = state[Layout.PlayerStatus] == 2;
                     overlay.SetStatus(extracted ? "EXTRACTED  /  WAITING FOR RAID END" : "WARDEN DOWN");
                     Cursor.lockState = CursorLockMode.None;
+                    if (extracted) ShowResults();
                 }
                 Reconcile();
             }
             else
             {
                 ObserveBody(state, point);
+                FeelRemote(key, state, point);
                 if (!remotes.TryGetValue(key, out var actor))
                     remotes.Add(key, actor = new Actor(operatorModel, operatorController, transform, false));
                 actor.Show(active);
@@ -456,11 +461,13 @@ namespace DeadDrop.Gameplay
             }
             correction *= Mathf.Exp(-dt * 14);
             PlaceLocal(map.Slide(position, Round(partial)), false);
+            FeelFrame(sprint, dt, now);
             overlay.SetStick(touchMovement, Stick);
         }
 
         void UpdateHazards(double now, float dt, bool connected)
         {
+            FeelHazards();
             hazardEffects.ShowRaid(raidState, hazards, now);
             bool targeted = alive && casterState != null && hazards.Awake && hazards.Target == casterState[Layout.PlayerIndex];
             float proximity = hazardEffects.ShowCollector(hazards, position, yaw, targeted, connected, now, dt);
@@ -747,6 +754,7 @@ namespace DeadDrop.Gameplay
                 : remotes[targetKey].Position + Vector3.up * 1.18f;
             local.Cast((SpellKind)spell);
             spellEffects.Cast((SpellKind)spell, origin, end, now, true);
+            feel.OnLocalCast((SpellKind)spell);
         }
 
         float SpellRange(int spell) =>
