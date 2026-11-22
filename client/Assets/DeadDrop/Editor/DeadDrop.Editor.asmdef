@@ -1,0 +1,5 @@
+{
+    "name": "DeadDrop.Editor",
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
