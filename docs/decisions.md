@@ -82,3 +82,11 @@ no Unity paid services are used. Packages added: Solana SDK, Cinemachine 3.1.7; 
   Further tuning (speed, lunge) waits for human playtests. The PRD signal is over 60% of targets dying = too strong.
 - **Session key can read its own bag.** `join_raid` now takes the session pubkey and `setup_privacy` adds it as a bag member, so the client reads the private bag without a second wallet prompt. Permission rent is prefunded for 2 members. Deployed and verified in raid 5: the session key reads its own bag, an outsider gets nothing.
 - Upgrading the 854 KB game program needs ~4.4 SOL of buffer rent at once (refunded after). If the binary grows, run `solana program extend` first (I added 20 KB of headroom).
+
+### D12. 3D, third-person, stylised semi-realistic (your call, 22 Nov; changes the PRD non-goal "No 3D")
+- **3D with a third-person camera like Free Fire**: over the shoulder, two-thumb controls (left stick move/sprint, right side aim + fire). Aim assist is the PRD's 5° cone.
+- **The onchain game does not change.** The map stays a flat 64×64 m floor (one storey). Walls become 3 m high meshes generated from `warehouse.json`. Movement, line of sight and shots are checked on the ground plane exactly as now. The client sends its aim yaw as the 2D aim vector; vertical aim is cosmetic.
+- **Art**: stylised semi-realistic (Free Fire-like feel), from free, licensed packs only (Unity Asset Store free packs under the Asset Store EULA, Quaternius / Kenney CC0), with URP lighting and post-processing. No Free Fire characters, names or art. Licences in `client/ASSET_LICENSES.md`. Paid packs only with your OK.
+- **Performance target unchanged**: 60 fps on a mid-range Android (URP mobile quality tier), APK under 120 MB.
+- Unity project recreated from the URP **3D** template (was URP 2D).
+- Third-person makes the minimap and audio carry more information: the Collector's heartbeat, its direction marker and the storm edge on the minimap matter more.

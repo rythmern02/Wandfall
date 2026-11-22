@@ -1,14 +1,7 @@
 {
   "dependencies": {
     "com.solana.unity_sdk": "https://github.com/magicblock-labs/Solana.Unity-SDK.git#bd0d30f648ed2368c0775e8c2eecd578eb6e4999",
-    "com.unity.2d.animation": "13.0.6",
-    "com.unity.2d.aseprite": "3.0.2",
-    "com.unity.2d.psdimporter": "12.0.2",
-    "com.unity.2d.sprite": "1.0.0",
-    "com.unity.2d.spriteshape": "13.0.0",
-    "com.unity.2d.tilemap": "1.0.0",
-    "com.unity.2d.tilemap.extras": "6.0.3",
-    "com.unity.2d.tooling": "1.0.4",
+    "com.unity.ai.navigation": "2.0.16",
     "com.unity.cinemachine": "3.1.7",
     "com.unity.collab-proxy": "2.14.0",
     "com.unity.ide.rider": "3.1.0",
