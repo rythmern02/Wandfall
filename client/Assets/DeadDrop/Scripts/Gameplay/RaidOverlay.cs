@@ -14,9 +14,11 @@ namespace DeadDrop.Gameplay
         readonly RectTransform lobby, hud, stick;
         readonly UnityEngine.UI.Text status, spellStatus, wardStatus;
         readonly UnityEngine.UI.Button play, practice, wardButton;
+        readonly UnityEngine.UI.Button[] spells = new UnityEngine.UI.Button[SpellCatalog.OffensiveCount];
+        readonly UnityEngine.UI.Text[] spellKeys = new UnityEngine.UI.Text[SpellCatalog.OffensiveCount];
         readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        public RaidOverlay(Transform parent, Action join, Action preview, Action cast, Action ward)
+        public RaidOverlay(Transform parent, Action join, Action preview, Action cast, Action ward, Action<int> selectSpell)
         {
             var canvasObject = new GameObject("Raid overlay", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler),
                 typeof(UnityEngine.UI.GraphicRaycaster));
@@ -64,10 +66,22 @@ namespace DeadDrop.Gameplay
             wardButton = AddButton(wardFrame, ward);
             wardStatus = Label(wardFrame, "WARD", 19, White, TextAnchor.MiddleCenter);
             wardStatus.fontStyle = FontStyle.Bold;
+            var bottom = new Vector2(.5f, 0);
+            for (int i = 0; i < spells.Length; i++)
+            {
+                int index = i;
+                float x = -249 + i * 166;
+                var chip = Panel(hud, SpellCatalog.Name((SpellKind)i) + " selector", bottom, bottom,
+                    new Vector2(x, 103), new Vector2(x + 156, 57), Ink);
+                spells[i] = AddButton(chip, () => selectSpell(index));
+                spellKeys[i] = Label(chip, $"{i + 1}  {SpellCatalog.Name((SpellKind)i).ToUpperInvariant()}",
+                    15, White, TextAnchor.MiddleCenter);
+                spellKeys[i].fontStyle = FontStyle.Bold;
+            }
             if (!Application.isMobilePlatform)
             {
                 var guide = Rect(hud, "Controls", Vector2.zero, new Vector2(1, 0), new Vector2(24, 46), new Vector2(-24, 18));
-                Label(guide, "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   Q WARD   /   R RECHARGE   /   TAB SWITCH",
+                Label(guide, "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   1–3 SELECT   /   Q WARD (PRACTICE)   /   R RECHARGE",
                     15, White, TextAnchor.MiddleLeft);
             }
             SetPlaying(false);
@@ -91,6 +105,17 @@ namespace DeadDrop.Gameplay
         {
             string value = name + (focusing ? "  /  RECHARGING" : charges >= 0 ? $"  /  {charges}" : "");
             if (spellStatus.text != value) spellStatus.text = value;
+        }
+
+        public void SetLoadout(int available, int selected)
+        {
+            for (int i = 0; i < spells.Length; i++)
+            {
+                bool canSelect = (available & (1 << i)) != 0;
+                spells[i].gameObject.SetActive(canSelect);
+                spells[i].GetComponent<UnityEngine.UI.Image>().color = selected == i ? SpellCatalog.Color((SpellKind)i) : Ink;
+                spellKeys[i].color = selected == i ? Ink : White;
+            }
         }
 
         public void SetWard(bool available, bool used, double seconds)

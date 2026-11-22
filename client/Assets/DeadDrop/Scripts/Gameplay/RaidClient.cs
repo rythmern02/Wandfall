@@ -20,7 +20,11 @@ namespace DeadDrop.Gameplay
         [SerializeField] RuntimeAnimatorController operatorController;
         [SerializeField] Material spellLight;
 
-        static readonly string[] SpellNames = { "SPARK WAND", "SCATTER WAND", "BEAM STAFF" };
+        [SerializeField] AudioClip[] spellSounds;
+
+        static readonly float[] PracticeRanges = { 12, 6, 18 };
+        static readonly float[] PracticeCooldowns = { .35f, 1f, .15f };
+        int practiceSpell, visibleLoadout = -1, visibleSpell = -1;
         static readonly float AimAssistCos = Mathf.Cos(5 * Mathf.Deg2Rad);
 
         readonly Dictionary<string, Actor> remotes = new();
@@ -74,6 +78,9 @@ namespace DeadDrop.Gameplay
 
             readonly Transform root;
             readonly Animator animator;
+            readonly SpellGesture gesture;
+            uint lastCastTick;
+            bool hasCastBaseline;
             readonly List<Sample> samples = new();
             Vector3 velocity;
             int animationState = Idle;
@@ -89,6 +96,8 @@ namespace DeadDrop.Gameplay
                 if (animator == null) animator = figure.AddComponent<Animator>();
                 animator.runtimeAnimatorController = controller;
                 animator.applyRootMotion = false;
+                gesture = figure.AddComponent<SpellGesture>();
+                gesture.Bind();
 
                 if (!local)
                 {
@@ -101,6 +110,16 @@ namespace DeadDrop.Gameplay
                             if (materials[i].name == "Midnight Twill") renderer.SetPropertyBlock(tint, i);
                     }
                 }
+            }
+
+            public void Cast(SpellKind spell) => gesture.Cast(spell);
+
+            public bool ObserveCast(uint tick)
+            {
+                bool advanced = hasCastBaseline && tick > lastCastTick;
+                lastCastTick = Math.Max(tick, lastCastTick);
+                hasCastBaseline = true;
+                return advanced;
             }
 
             public void Show(bool show)
@@ -152,7 +171,7 @@ namespace DeadDrop.Gameplay
         }
 
         public void Configure(WarehouseMap warehouse, Transform shoulderPivot, CinemachineCamera cameraRig,
-            GameObject model, RuntimeAnimatorController controller, Material spellMaterial)
+            GameObject model, RuntimeAnimatorController controller, Material spellMaterial, AudioClip[] castSounds)
         {
             map = warehouse;
             pivot = shoulderPivot;
@@ -160,6 +179,7 @@ namespace DeadDrop.Gameplay
             operatorModel = model;
             operatorController = controller;
             spellLight = spellMaterial;
+            spellSounds = castSounds;
         }
 
         void OnEnable() => EnhancedTouchSupport.Enable();
@@ -167,8 +187,8 @@ namespace DeadDrop.Gameplay
         void Start()
         {
             Application.targetFrameRate = 60;
-            overlay = new RaidOverlay(transform, JoinRaid, StartPreview, Cast, CastWard);
-            spellEffects = new SpellEffects(transform, spellLight);
+            overlay = new RaidOverlay(transform, JoinRaid, StartPreview, Cast, CastWard, SelectSpell);
+            spellEffects = new SpellEffects(transform, spellLight, spellSounds);
             local = new Actor(operatorModel, operatorController, transform, true);
             position = map.PreviewSpawn;
             PlaceLocal(position, true);
@@ -182,7 +202,8 @@ namespace DeadDrop.Gameplay
             wardUsed = false;
             wardUntil = 0;
             nextCast = 0;
-            overlay.SetSpell(SpellNames[0], -1, false);
+            practiceSpell = 0;
+            RefreshLoadout();
             position = map.PreviewSpawn;
             yaw = 90;
             pitch = 10;
@@ -261,10 +282,7 @@ namespace DeadDrop.Gameplay
                 var counter = Layout.U64(state, Layout.PlayerLastCounter);
                 if (counter < acknowledged) return;
                 casterState = state;
-                int activeSlot = state[Layout.PlayerActive];
-                int equipped = state[Layout.PlayerWeapons + activeSlot];
-                if (equipped < SpellNames.Length)
-                    overlay.SetSpell(SpellNames[equipped], state[Layout.PlayerAmmo + activeSlot], state[Layout.PlayerReloading] != 0);
+                RefreshLoadout();
                 if (!alive && active)
                 {
                     position = point;
@@ -292,7 +310,18 @@ namespace DeadDrop.Gameplay
                 var aim = new Vector3(BitConverter.ToInt16(state, Layout.PlayerAimX), 0,
                     -BitConverter.ToInt16(state, Layout.PlayerAimY));
                 var rotation = aim.sqrMagnitude > 0 ? Quaternion.LookRotation(aim) : Quaternion.identity;
-                actor.Push(WarehouseMap.World(point), rotation, Time.realtimeSinceStartupAsDouble);
+                Vector3 world = WarehouseMap.World(point);
+                double receivedAt = Time.realtimeSinceStartupAsDouble;
+                actor.Push(world, rotation, receivedAt);
+                int equipped = state[Layout.PlayerWeapons + state[Layout.PlayerActive]];
+                if (actor.ObserveCast(Layout.U32(state, Layout.PlayerNextFire)) && equipped < SpellCatalog.OffensiveCount &&
+                    aim.sqrMagnitude > 0 && raidState != null)
+                {
+                    var origin = CastOrigin(world, rotation);
+                    actor.Cast((SpellKind)equipped);
+                    var forward = aim.normalized;
+                    spellEffects.Cast((SpellKind)equipped, origin, TraceEnd(origin, forward, SpellRange(equipped)), receivedAt, false);
+                }
             }
         }
 
@@ -337,8 +366,18 @@ namespace DeadDrop.Gameplay
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
             double now = Time.realtimeSinceStartupAsDouble;
             if (Keyboard.current?.qKey.wasPressedThisFrame == true) CastWard();
-            if (Keyboard.current?.rKey.wasPressedThisFrame == true) Focus(false);
-            if (Keyboard.current?.tabKey.wasPressedThisFrame == true) Focus(true);
+            if (Keyboard.current is { } keys)
+            {
+                if (keys.rKey.wasPressedThisFrame) Focus(false);
+                if (keys.digit1Key.wasPressedThisFrame) SelectSpell(0);
+                if (keys.digit2Key.wasPressedThisFrame) SelectSpell(1);
+                if (keys.digit3Key.wasPressedThisFrame) SelectSpell(2);
+                if (keys.tabKey.wasPressedThisFrame)
+                {
+                    if (preview) SelectSpell((practiceSpell + 1) % SpellCatalog.OffensiveCount);
+                    else Focus(true);
+                }
+            }
             if (!Application.isMobilePlatform && Cursor.lockState == CursorLockMode.Locked &&
                 Mouse.current?.leftButton.isPressed == true) Cast();
             overlay.SetWard(preview, wardUsed, wardUntil - now);
@@ -387,6 +426,53 @@ namespace DeadDrop.Gameplay
             if (!preview || wardUsed) return;
             wardUsed = true;
             wardUntil = Time.realtimeSinceStartupAsDouble + 6;
+            local.Cast(SpellKind.Ward);
+            spellEffects.PlayWard(local.Position);
+        }
+
+        void SelectSpell(int spell)
+        {
+            if (preview)
+            {
+                practiceSpell = spell;
+                RefreshLoadout();
+            }
+            else if (live && casterState != null)
+            {
+                int other = 1 - casterState[Layout.PlayerActive];
+                if (casterState[Layout.PlayerWeapons + other] == spell) Focus(true);
+            }
+        }
+
+        void RefreshLoadout()
+        {
+            int mask = (1 << SpellCatalog.OffensiveCount) - 1;
+            int selected = practiceSpell;
+            int charges = -1;
+            bool recharging = false;
+            if (!preview)
+            {
+                if (casterState == null) return;
+                mask = 0;
+                for (int slot = 0; slot < 2; slot++)
+                {
+                    int equipped = casterState[Layout.PlayerWeapons + slot];
+                    if (equipped < SpellCatalog.OffensiveCount) mask |= 1 << equipped;
+                }
+                int active = casterState[Layout.PlayerActive];
+                selected = casterState[Layout.PlayerWeapons + active];
+                charges = casterState[Layout.PlayerAmmo + active];
+                recharging = casterState[Layout.PlayerReloading] != 0;
+            }
+
+            if (mask != visibleLoadout || selected != visibleSpell)
+            {
+                overlay.SetLoadout(mask, selected);
+                visibleLoadout = mask;
+                visibleSpell = selected;
+            }
+            if (selected < SpellCatalog.OffensiveCount)
+                overlay.SetSpell(SpellCatalog.Name((SpellKind)selected).ToUpperInvariant(), charges, recharging);
         }
 
         void Focus(bool swap)
@@ -399,20 +485,22 @@ namespace DeadDrop.Gameplay
         {
             double now = Time.realtimeSinceStartupAsDouble;
             if (!Playing || !alive || now < nextCast) return;
-            var direction = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
-            var origin = local.Position + Vector3.up * 1.18f + Quaternion.Euler(0, yaw, 0) * new Vector3(.34f, 0, .5f);
-            float range = 12;
+            var rotation = Quaternion.Euler(0, yaw, 0);
+            var direction = rotation * Vector3.forward;
+            var origin = CastOrigin(local.Position, rotation);
+            int spell = practiceSpell;
+            float range = PracticeRanges[spell];
             string targetKey = null;
             if (live)
             {
                 if (casterState == null || raidState == null || !net.Connected) return;
                 int slot = casterState[Layout.PlayerActive];
-                int spell = casterState[Layout.PlayerWeapons + slot];
-                if (spell >= SpellNames.Length || casterState[Layout.PlayerAmmo + slot] == 0 ||
+                spell = casterState[Layout.PlayerWeapons + slot];
+                if (spell >= SpellCatalog.OffensiveCount || casterState[Layout.PlayerAmmo + slot] == 0 ||
                     casterState[Layout.PlayerReloading] != 0 ||
                     net.Tick < Layout.U32(casterState, Layout.PlayerNextFire)) return;
                 int stats = Layout.RaidRules + Layout.RuleWeaponStats + spell * Layout.WeaponStatsSize;
-                range = Layout.U16(raidState, stats + 3) * .01f;
+                range = SpellRange(spell);
                 float bestAngle = AimAssistCos;
                 foreach (var pair in remotes)
                 {
@@ -430,13 +518,22 @@ namespace DeadDrop.Gameplay
                     Round(new Vector2(direction.x, -direction.z) * 100))) return;
                 nextCast = now + raidState[stats + 2] * tickMs / 1000;
             }
-            else nextCast = now + .32;
+            else nextCast = now + PracticeCooldowns[spell];
 
-            Vector3 end = targetKey == null ? origin + direction * range : remotes[targetKey].Position + Vector3.up * 1.18f;
-            if (targetKey == null && Physics.Raycast(origin, direction, out var hit, range))
-                end = hit.point;
-            spellEffects.Spark(origin, end, now);
+            Vector3 end = targetKey == null ? TraceEnd(origin, direction, range)
+                : remotes[targetKey].Position + Vector3.up * 1.18f;
+            local.Cast((SpellKind)spell);
+            spellEffects.Cast((SpellKind)spell, origin, end, now, true);
         }
+
+        float SpellRange(int spell) =>
+            Layout.U16(raidState, Layout.RaidRules + Layout.RuleWeaponStats + spell * Layout.WeaponStatsSize + 3) * .01f;
+
+        static Vector3 CastOrigin(Vector3 position, Quaternion aim) =>
+            position + Vector3.up * 1.18f + aim * new Vector3(.34f, 0, .5f);
+
+        static Vector3 TraceEnd(Vector3 origin, Vector3 direction, float range) =>
+            Physics.Raycast(origin, direction, out var hit, range) ? hit.point : origin + direction * range;
 
         static Vector2Int Round(Vector2 value) => new(Mathf.RoundToInt(value.x), Mathf.RoundToInt(value.y));
 

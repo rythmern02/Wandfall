@@ -1,6 +1,6 @@
 # Dead Drop: status and where to continue
 
-**Last updated:** 22 Nov 2026, Moonroot Grove environment pass. Keep this file current at the end of every work session.
+**Last updated:** 22 Nov 2026, Moonroot spellbook pass. Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -8,8 +8,8 @@
 | Phase | State |
 |---|---|
 | 0. Risk spikes | ✅ All 6 passed. Spikes 4 and 5 passed in the Android emulator (MWA connect + sign; 1 approval → 50/50 session-signed inputs). **One real phone / Seeker check still owed** |
-| 1. Programs | ✅ Done. Both programs on devnet; 9 raids run (8 settled end to end, 1 empty lobby cancelled) |
-| 2. Unity client | 🟡 Moonroot Grove and the walk-through tree verified in Unity Play Mode. Two Unity clients moved in one Private ER raid (#8), which settled on devnet. Previous Android APK ran on the emulator; Moonroot Grove WebGL practice loaded in Chrome |
+| 1. Programs | ✅ Done. Both programs on devnet; 10 raids run (9 settled end to end, 1 empty lobby cancelled) |
+| 2. Unity client | 🟡 Moonroot Grove and four practice spells run in Unity. Two Unity clients moved in Private ER raid #8. Unity Spark casts spent charges in raid #9, which settled. The spellbook WebGL build opens in Chrome |
 | 3. Game feel | ⏳ Not started |
 | 4. Bots, private lobbies, spectating | 🟡 Bots exist as TS scripts (`tools/bots`), not in Unity. Private lobbies work onchain (raid #4) |
 | 5. Demo + submission | ⏳ Not started |
@@ -25,7 +25,7 @@
 
 ## Next steps, in order
 
-1. **Phase 2 continued:** verify Unity wand combat with two devnet players. Add crate interaction, extraction, storm, Collector visuals, and the full raid HUD.
+1. **Phase 2 continued:** verify hits, loadout swaps, and remote spell presentation with two Unity players. Add crate interaction, extraction, storm, Collector visuals, and the full raid HUD.
 2. Roll out Ward with compatible authoritative state and tests, then connect cosmetic-only rewards to confirmed extraction.
 3. Test Android on a real phone / Seeker, including Mobile Wallet Adapter identity. Verify a browser-wallet join on the WebGL build.
 4. Measure the rigged wizard and Moonroot Grove against the 60 fps mobile target.
@@ -38,12 +38,12 @@
 |---|---|
 | Game program | `EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi` (`programs/dead_drop_game`) |
 | Vault program | `GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC` (`programs/dead_drop_vault`) |
-| Config PDA | `Dk7oYsMaKcvfTRc7pSV7Sc99GVJkVCxjUqCCydb3L7S9` (PRD default rules, `raidsCreated` = 9) |
+| Config PDA | `Dk7oYsMaKcvfTRc7pSV7Sc99GVJkVCxjUqCCydb3L7S9` (PRD default rules, `raidsCreated` = 10) |
 | Vault state / test token mint | `7JW2HifK…` / `CHpF6UpGtznbBF3xVhmYDJ7SUuKH3jBGjv8KVKAAG4x7` (faucet: 1,000 tokens per 60 s) |
-| Free Play reserve | 1,300 test tokens left (100 per raid + rollover) |
+| Free Play reserve | 1,300 test tokens before raid #9 (100 per raid + rollover) |
 | Private ER (TEE) | `https://devnet-tee.magicblock.app`, validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` |
 | Deploy / payer wallet | `~/.config/solana/civitas-deployer.json` (`Pga9oB2E…`), ~8.30 devnet SOL. Upgrade authority for both programs |
-| Raids on devnet | #0–#5, #7–#8 settled; #6 cancelled. Early records in `docs/raids/`; Unity raid #8 measured below |
+| Raids on devnet | #0–#5 and #7–#9 settled; #6 cancelled. Early records in `docs/raids/`; Unity raids #8 and #9 measured below |
 
 ### Code
 - `programs/dead_drop_game/src/sim.rs`: every game rule as pure functions (the tests drive these). `lib.rs`: instructions. `contexts.rs`: accounts. `state.rs`: `Rules` (all tunables) + accounts. `map_data.rs`: generated.
@@ -116,7 +116,10 @@ unity command console status --project-path client          # compile / console 
 - Rust release suite: 22 tests passed, 2 diagnostic tests ignored. The 10,000-raid loot-conservation test took 76.78 s.
 - Warehouse Android APK: 55.4 MB (55,412,991 bytes) at `client/Builds/Android/DeadDrop.apk`. The final art build launched and accepted touch practice movement on the Android 15 emulator. Real-device performance remains unmeasured.
 - Moonroot Grove Play Mode: the Veil Warden walked from (18.10, 0, −32.60) m through the lit hollow at (24.88, 0, −32.60) m and out at (28.28, 0, −32.60) m. The north buttress stopped movement at x=23.60 m. The static grove has 194 mesh batches and 408,038 total triangles across the entire map, including off-screen geometry. Mobile frame rate is unmeasured.
-- Moonroot Grove WebGL preview: 30.7 MB, built in 189 s and opened in Chrome. Open `http://127.0.0.1:8789/MoonrootWebGL/` and choose **Practice Spells**. The existing Android APK predates the forest.
+- Moonroot spellbook Play Mode: verified Spark, Scatter, and Beam selectors, distinct trace geometry and cast poses, and active audio playback. Ward still spends its single six-second practice charge and now has a cast gesture and chime.
+- Devnet raid #9: the rollup confirmed three Unity Spark casts (12 → 9 charges at next-fire tick 875). Unity subscribed to the bot's state and received its next-fire tick 81. The raid settled. This test checked cast submission, charge consumption, and remote state delivery. It did not check hits or play the remote effects under a second Unity client.
+- Moonroot spellbook WebGL preview: 30.8 MB, built in 184 s. Chrome opened **Practice Spells** in Moonroot Grove and accepted keyboard spell selection. All four sounds were checked in the Unity Editor. The local browser entry is `http://127.0.0.1:8789/SpellbookWebGL/`.
+- Earlier Moonroot Grove WebGL preview: 30.7 MB, built in 189 s and opened in Chrome. Open `http://127.0.0.1:8789/MoonrootWebGL/` and choose **Practice Spells**. The existing Android APK predates the forest.
 - Earlier Veil Warden WebGL preview: 30.1 MB, built in 177 s. Open `http://127.0.0.1:8789/WizardWebGL/` and pick **Practice Spells**. Chrome loaded the wizard and practice HUD. Unity Play Mode verified walk, sprint, right strafe, idle, the Spark effect, and Ward expiry with the charge spent. The Android APK still contains the earlier operator blockout.
 - Warehouse WebGL build: 22.8 MB of compressed player files, 225 s for the final build. Entry: `client/Builds/WebGL/index.html`. Serve it over HTTP, for example `python3 -m http.server 8789 --bind 127.0.0.1 --directory client/Builds` and open `http://127.0.0.1:8789/WebGL/`. Chrome rendered the Warehouse and entered practice. Browser-wallet multiplayer remains unverified.
 
@@ -138,7 +141,7 @@ unity command console status --project-path client          # compile / console 
 - Real Seeker / Android phone check needed (the emulator can't do Seed Vault). The app needs its own MWA identity URI + Digital Asset Links before the Seeker build (sample shows "Verification failed").
 - The session key lives in memory only; closing the app mid-raid needs a re-approval.
 - iOS possible (Xcode 26.2 installed), but R2 scope. Not started.
-- Art: the outdoor raid now takes place in Moonroot Grove, with moonlight, drifting mist, moving fireflies, and a lantern-lit tree hollow. The custom Veil Warden costume is unchanged. **Practice Spells** has Spark Wand and a six-second, single-use Ward preview. Live casts use the existing devnet hit/cooldown rules and 5° client aim assist. Live Ward and extraction cosmetics are pending. Asset sources are tracked in `client/ASSET_LICENSES.md`.
+- Art: the outdoor raid now takes place in Moonroot Grove, with moonlight, drifting mist, moving fireflies, and a lantern-lit tree hollow. The custom Veil Warden costume is unchanged. **Practice Spells** offers Spark Wand, Scatter Wand and Beam Staff through buttons or 1–3, plus a six-second, single-use Ward preview. Live selection follows the equipped loadout. Live casts use the existing devnet hit/cooldown rules and 5° client aim assist. Remote cast presentation reads increases in the subscribed next-fire tick and still needs a live two-client check. Live Ward and extraction cosmetics are pending. Asset sources are tracked in `client/ASSET_LICENSES.md`.
 - The pinned SDK requires WebGL to be the active Unity target when building WebGL. The SDK then imports the wallet UI prefabs and xNFT template automatically. Those generated copies are gitignored.
 - The current prototype starts a new session from the title screen. A raid results flow and requeue are still due.
 

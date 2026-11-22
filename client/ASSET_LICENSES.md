@@ -27,3 +27,9 @@ procedural art. The three environment texture maps come from Poly Haven under CC
 
 - **Forest Ground 01** by Rob Tuytel, diffuse. [Asset and license](https://polyhaven.com/a/forrest_ground_01)
 - **Jolcham Oak Bark 01** by Charlotte Baglioni, diffuse and GL normal. [Asset and license](https://polyhaven.com/a/jolcham_oak_bark_01)
+
+
+## Spell audio and choreography
+
+Spark, Scatter, Beam, and Ward effects and gestures are original Dead Drop assets. The mono PCM
+sound cues are synthesized by `tools/art/spell_audio.py` without samples.

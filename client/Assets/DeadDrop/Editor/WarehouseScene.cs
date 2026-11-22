@@ -128,7 +128,9 @@ namespace DeadDrop.EditorTools
 
             var client = new GameObject("Raid client").AddComponent<RaidClient>();
             var operatorAssets = OperatorAssets.Load();
-            client.Configure(map, pivot, rig, operatorAssets.model, operatorAssets.controller, signal);
+            var sounds = System.Array.ConvertAll(new[] { "Spark", "Scatter", "Beam", "Ward" },
+                name => AssetDatabase.LoadAssetAtPath<AudioClip>(Data + "Spells/" + name + ".wav"));
+            client.Configure(map, pivot, rig, operatorAssets.model, operatorAssets.controller, signal, sounds);
         }
 
         static Texture2D ForestTexture(string name, bool normal = false)
