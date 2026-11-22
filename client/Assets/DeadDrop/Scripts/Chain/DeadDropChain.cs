@@ -61,6 +61,8 @@ namespace DeadDrop.Chain
         public const int PlayerIndex = 72, PlayerHealth = 87, PlayerArmour = 88, PlayerLastDamageTick = 121;
         public const int PlayerOpening = 131, PlayerOpenStart = 132, PlayerExtractExit = 136, PlayerExtractStart = 137;
         public const int BagItems = 72, BagSlots = 6, ItemSize = 10;
+        public const int PlayerBagNonempty = 186;
+        public const int LogKillCount = 40, LogKills = 41, KillSize = 9;
         public static ushort U16(byte[] d, int o) => BitConverter.ToUInt16(d, o);
         public static ulong U64(byte[] d, int o) => BitConverter.ToUInt64(d, o);
         public static uint U32(byte[] d, int o) => BitConverter.ToUInt32(d, o);
@@ -80,6 +82,11 @@ namespace DeadDrop.Chain
         static readonly byte[] DiscFinishOpen = { 218, 195, 118, 58, 217, 243, 55, 64 };
         static readonly byte[] DiscStartExtract = { 95, 24, 108, 68, 98, 159, 115, 130 };
         static readonly byte[] DiscExtract = { 39, 1, 91, 107, 190, 175, 160, 48 };
+        static readonly byte[] DiscToggleDoor = { 126, 201, 142, 21, 62, 110, 89, 154 };
+        static readonly byte[] DiscUseItem = { 38, 85, 191, 23, 255, 151, 204, 199 };
+        static readonly byte[] DiscDropItem = { 115, 155, 141, 193, 88, 244, 150, 66 };
+        static readonly byte[] DiscPickupPouch = { 17, 149, 119, 135, 150, 78, 242, 134 };
+        static readonly byte[] DiscPickupBody = { 108, 228, 156, 102, 82, 8, 9, 97 };
 
         /// gum `create_session_v2(top_up: Option<bool>, valid_until: Option<i64>, lamports: Option<u64>)`.
         public static TransactionInstruction CreateSessionV2(PublicKey owner, PublicKey session, long validUntilUnix, ulong topUpLamports)
@@ -219,6 +226,47 @@ namespace DeadDrop.Chain
             },
             Data = DiscExtract,
         };
+
+        public static TransactionInstruction ToggleDoor(PublicKey raid, PublicKey owner, PublicKey session, byte door) =>
+            RaidAction(raid, owner, session, DiscToggleDoor, true, null, new[] { door });
+
+        public static TransactionInstruction UseItem(PublicKey raid, PublicKey owner, PublicKey session, byte slot) =>
+            RaidAction(raid, owner, session, DiscUseItem, true, BagKeys(raid, owner), new[] { slot });
+
+        public static TransactionInstruction DropItem(PublicKey raid, PublicKey owner, PublicKey session, byte slot, byte pouch) =>
+            RaidAction(raid, owner, session, DiscDropItem, true, BagKeys(raid, owner, Pdas.Pouch(raid, owner, pouch)),
+                new[] { slot, pouch });
+
+        public static TransactionInstruction PickupPouch(PublicKey raid, PublicKey owner, PublicKey session,
+            PublicKey source, byte index, byte pouch) =>
+            RaidAction(raid, owner, session, DiscPickupPouch, true, BagKeys(raid, owner, Pdas.Pouch(raid, source, pouch)),
+                new[] { index, pouch });
+
+        public static TransactionInstruction PickupBody(PublicKey raid, PublicKey owner, PublicKey session, PublicKey victim) =>
+            RaidAction(raid, owner, session, DiscPickupBody, false,
+                BagKeys(raid, owner, Pdas.Player(raid, victim), Pdas.Bag(raid, victim)), Array.Empty<byte>());
+
+        static IEnumerable<AccountMeta> BagKeys(PublicKey raid, PublicKey owner, params PublicKey[] additional)
+        {
+            yield return AccountMeta.Writable(Pdas.Bag(raid, owner), false);
+            foreach (var key in additional) yield return AccountMeta.Writable(key, false);
+        }
+
+        static TransactionInstruction RaidAction(PublicKey raid, PublicKey owner, PublicKey session,
+            byte[] discriminator, bool writeRaid, IEnumerable<AccountMeta> extra, byte[] args)
+        {
+            var keys = new List<AccountMeta>
+            {
+                AccountMeta.ReadOnly(session, true),
+                writeRaid ? AccountMeta.Writable(raid, false) : AccountMeta.ReadOnly(raid, false),
+                AccountMeta.Writable(Pdas.Player(raid, owner), false),
+            };
+            if (extra != null) keys.AddRange(extra);
+            keys.Add(AccountMeta.ReadOnly(Pdas.SessionTokenV2(owner, session), false));
+            var data = new List<byte>(discriminator);
+            data.AddRange(args);
+            return new TransactionInstruction { ProgramId = Ids.Game.KeyBytes, Keys = keys, Data = data.ToArray() };
+        }
 
         /// `input(tick, counter, mx, my, sprint, aim_x, aim_y)`, signed by the session key.
         public static TransactionInstruction Input(PublicKey raid, PublicKey owner, PublicKey session, uint tick, ulong counter, short mx, short my, bool sprint, short aimX, short aimY)

@@ -11,7 +11,7 @@ using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace DeadDrop.Gameplay
 {
-    public sealed class RaidClient : MonoBehaviour
+    public sealed partial class RaidClient : MonoBehaviour
     {
         [SerializeField] WarehouseMap map;
         [SerializeField] Transform pivot;
@@ -196,7 +196,8 @@ namespace DeadDrop.Gameplay
         void Start()
         {
             Application.targetFrameRate = 60;
-            overlay = new RaidOverlay(transform, map, JoinRaid, StartPreview, Cast, CastWard, SelectSpell, Interact);
+            overlay = new RaidOverlay(transform, map, JoinRaid, StartPreview, Cast, CastWard, SelectSpell, Interact,
+                SelectItem, () => ApplyBagItem(false), () => ApplyBagItem(true), () => Focus(false));
             spellEffects = new SpellEffects(transform, spellLight, spellSounds);
             hazardEffects = new RaidHazardEffects(transform, map, spellLight);
             local = new Actor(operatorModel, operatorController, transform, true);
@@ -240,6 +241,7 @@ namespace DeadDrop.Gameplay
             net.RaidChanged += OnRaid;
             net.PlayerChanged += OnPlayer;
             net.BagChanged += OnBag;
+            net.LogChanged += state => killLog = state;
             JoinAsync().Forget();
         }
 
@@ -267,6 +269,7 @@ namespace DeadDrop.Gameplay
                 alive = false;
                 overlay.SetPlaying(false);
                 hazardEffects.Hide();
+                ClearRaidItems();
                 overlay.SetBusy(true);
                 bool escaped = extracted || (casterState != null && state.Length > Layout.RaidExtractedMask &&
                     (state[Layout.RaidExtractedMask] & (1 << casterState[Layout.PlayerIndex])) != 0);
@@ -277,6 +280,7 @@ namespace DeadDrop.Gameplay
             raidState = state;
             hazards = new RaidHazards(state);
             map.SetRaidObjects(state);
+            UpdateDroppedPouches();
             if (!live)
             {
                 tickMs = Layout.U16(state, Layout.RaidRules + Layout.RuleTickMs);
@@ -326,6 +330,7 @@ namespace DeadDrop.Gameplay
             }
             else
             {
+                ObserveBody(state, point);
                 if (!remotes.TryGetValue(key, out var actor))
                     remotes.Add(key, actor = new Actor(operatorModel, operatorController, transform, false));
                 actor.Show(active);
@@ -369,6 +374,7 @@ namespace DeadDrop.Gameplay
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
                 Cursor.lockState = CursorLockMode.None;
+                bagCursor = false;
                 if (preview)
                 {
                     preview = false;
@@ -380,7 +386,14 @@ namespace DeadDrop.Gameplay
                     return;
                 }
             }
-            if (!Application.isMobilePlatform && Mouse.current?.leftButton.wasPressedThisFrame == true) LockCursor();
+            if (live && alive && Keyboard.current?.bKey.wasPressedThisFrame == true)
+            {
+                bagCursor = !bagCursor;
+                if (bagCursor) Cursor.lockState = CursorLockMode.None;
+                else LockCursor();
+            }
+            if (!Application.isMobilePlatform && !bagCursor && Mouse.current?.leftButton.wasPressedThisFrame == true)
+                LockCursor();
 
             ReadControls(out var move, out var look, out bool sprint);
             yaw = Mathf.Repeat(yaw + look.x, 360);
@@ -403,7 +416,7 @@ namespace DeadDrop.Gameplay
                 }
             }
             if (!Application.isMobilePlatform && Cursor.lockState == CursorLockMode.Locked &&
-                Mouse.current?.leftButton.isPressed == true) Cast();
+                !bagCursor && Mouse.current?.leftButton.isPressed == true) Cast();
             overlay.SetWard(preview, wardUsed, wardUntil - now);
             UpdateInteraction(now);
             spellEffects.Update(local.Position, preview && now < wardUntil, now);
@@ -438,6 +451,7 @@ namespace DeadDrop.Gameplay
             if (live)
             {
                 UpdateHazards(now, dt, ready);
+                UpdateRaidItems(now);
                 if (pending.RemoveAll(frame => now - frame.SentAt > 1) > 0) Reconcile();
                 foreach (var remote in remotes.Values) remote.Interpolate(now);
                 if (alive) overlay.SetStatus(ready ? "PRIVATE ROLLUP  /  LIVE" : "PRIVATE ROLLUP  /  RECONNECTING");
@@ -499,12 +513,16 @@ namespace DeadDrop.Gameplay
 
         void OnBag(byte[] data)
         {
+            bool changed = bagState == null || !data.AsSpan().SequenceEqual(bagState);
+            bagState = data;
+            if (changed) bagActionDeadline = 0;
             bool points = raidState != null && raidState[Layout.RaidPointsMode] != 0;
-            var labels = new string[Layout.BagSlots];
-            for (int slot = 0; slot < labels.Length; slot++)
+            int occupied = 0;
+            for (int slot = 0; slot < Layout.BagSlots; slot++)
             {
                 int offset = Layout.BagItems + slot * Layout.ItemSize;
-                labels[slot] = data[offset] switch
+                if (data[offset] != 0) occupied++;
+                string label = data[offset] switch
                 {
                     1 => points ? $"{Layout.U64(data, offset + 2)} pts"
                         : $"{Layout.U64(data, offset + 2) / 1_000_000m:0.##} loot",
@@ -513,8 +531,9 @@ namespace DeadDrop.Gameplay
                     4 => "Heal",
                     _ => "—",
                 };
+                overlay.SetBagItem(slot, label);
             }
-            overlay.SetBag($"BAG   {string.Join("  ·  ", labels)}");
+            overlay.SetBag($"BAG   {occupied} / {Layout.BagSlots}");
         }
 
         int InteractionRadius(bool exit) => Layout.U16(raidState,
@@ -531,7 +550,12 @@ namespace DeadDrop.Gameplay
         {
             if (!live || !alive || !net.Connected || casterState == null || interactionSlot >= 0) return;
             int slot = NearbyInteraction(out bool exit);
-            if (slot < 0 || !net.TryStartInteraction(exit, (byte)slot)) return;
+            if (slot < 0)
+            {
+                InteractWithNearbyUtility();
+                return;
+            }
+            if (!net.TryStartInteraction(exit, (byte)slot)) return;
             extracting = exit;
             interactionSlot = slot;
             previousChannelTick = Layout.U32(casterState, exit ? Layout.PlayerExtractStart : Layout.PlayerOpenStart);
@@ -587,7 +611,8 @@ namespace DeadDrop.Gameplay
                 }
                 int slot = NearbyInteraction(out bool exit);
                 string key = Application.isMobilePlatform ? "" : "  /  E";
-                overlay.SetInteraction(slot < 0 ? null : (exit ? "EXTRACT" : "OPEN RELIC") + key, net.Connected);
+                string prompt = slot < 0 ? NearbyUtility(out _) : exit ? "EXTRACT" : "OPEN RELIC";
+                overlay.SetInteraction(prompt == null ? null : prompt + key, net.Connected);
                 return;
             }
             if (!map.TryInteractionPoint(raidState, extracting, interactionSlot, out var point))

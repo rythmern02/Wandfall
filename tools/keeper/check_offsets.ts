@@ -75,6 +75,16 @@ import { DeadDrop, loadKeypair, pdas } from "../sdk";
   ok("player.open_start", p.readUInt32LE(132), pd.openStart);
   ok("player.extract_exit", p[136], pd.extractExit);
   ok("player.extract_start", p.readUInt32LE(137), pd.extractStart);
+  ok("player.bag_nonempty", p[186], Number(pd.bagNonempty));
+  const logData = (await dd.base.getAccountInfo(pdas.log(raid)))!.data;
+  const log: any = dd.decode("raidLog", logData);
+  ok("log.kill_count", logData[40], log.killCount);
+  for (let i = 0; i < log.killCount; i++) {
+    const offset = 41 + i * 9;
+    const kill = log.kills[i];
+    ok(`log.kills[${i}]`, [logData.readUInt32LE(offset), ...logData.subarray(offset + 4, offset + 9)],
+      [kill.tick, kill.killer, kill.victim, kill.cause, kill.weapon, Number(kill.bagDropped)]);
+  }
   const bag = (await dd.base.getAccountInfo(pdas.bag(raid, owner)))!.data;
   const decodedBag: any = dd.decode("bag", bag);
   for (let i = 0; i < 6; i++) {

@@ -28,7 +28,7 @@ namespace DeadDrop.Chain
         IRpcClient tee;
         IWebSocket socket;
         Account session;
-        PublicKey raid, owner, localBag;
+        PublicKey raid, owner, localBag, raidLog;
         int nextRequest;
         string blockhash;
         double nextBlockhash, feedStarted, lastRaidUpdate;
@@ -43,6 +43,7 @@ namespace DeadDrop.Chain
         public event Action<byte[]> RaidChanged;
         public event Action<string, byte[]> PlayerChanged;
         public event Action<byte[]> BagChanged;
+        public event Action<byte[]> LogChanged;
         public event Action<string> Status;
 
         public async UniTask Join()
@@ -74,6 +75,7 @@ namespace DeadDrop.Chain
             owner = account.PublicKey;
             LocalPlayer = Pdas.Player(raid, owner);
             localBag = Pdas.Bag(raid, owner);
+            raidLog = Pdas.RaidLog(raid);
             Debug.Log($"[DeadDrop] Devnet wallet {owner.Key}");
             var balance = await baseRpc.GetBalanceAsync(owner, Commitment.Confirmed);
             ct.ThrowIfCancellationRequested();
@@ -186,7 +188,11 @@ namespace DeadDrop.Chain
                 {
                     Subscribe(raid).Forget();
                     foreach (var player in playerAccounts) Subscribe(player).Forget();
-                    if (live) Subscribe(localBag).Forget();
+                    if (live)
+                    {
+                        Subscribe(localBag).Forget();
+                        Subscribe(raidLog).Forget();
+                    }
                 }
                 else ReadMessage(message);
             }
@@ -288,6 +294,7 @@ namespace DeadDrop.Chain
                 live = phase == RaidState.Live;
                 if (live && playerAccounts.Count == 0)
                 {
+                    Subscribe(raidLog).Forget();
                     int count = Math.Min((int)state[Layout.RaidPlayerCount], Layout.MaxPlayers);
                     for (int i = 0; i < count; i++)
                     {
@@ -309,6 +316,13 @@ namespace DeadDrop.Chain
                 if (state.Length < Layout.BagItems + Layout.BagSlots * Layout.ItemSize) return;
                 slots[key.Key] = slot;
                 BagChanged?.Invoke(state);
+                return;
+            }
+            if (key.Equals(raidLog))
+            {
+                if (state.Length < Layout.LogKills + Layout.MaxPlayers * Layout.KillSize) return;
+                slots[key.Key] = slot;
+                LogChanged?.Invoke(state);
                 return;
             }
             if (state.Length < Layout.PlayerExtractStart + 4) return;
@@ -344,7 +358,7 @@ namespace DeadDrop.Chain
                 (short)aim.x, (short)aim.y));
 
         public bool TryFocus(bool swap) =>
-            Connected && TrySendAction(Ix.SpellFocus(raid, owner, session.PublicKey, swap));
+            Connected && TrySendInteraction(Ix.SpellFocus(raid, owner, session.PublicKey, swap));
 
         public bool TryStartInteraction(bool extract, byte slot) =>
             Connected && TrySendInteraction(Ix.StartInteraction(raid, owner, session.PublicKey, extract, slot));
@@ -352,6 +366,14 @@ namespace DeadDrop.Chain
         public bool TryFinishInteraction(bool extract, byte pouch) =>
             Connected && TrySendInteraction(extract ? Ix.Extract(raid, owner, session.PublicKey)
                 : Ix.FinishOpen(raid, owner, session.PublicKey, pouch));
+
+        public bool TryToggleDoor(byte door) => Connected && TrySendInteraction(Ix.ToggleDoor(raid, owner, session.PublicKey, door));
+        public bool TryUseItem(byte slot) => Connected && TrySendInteraction(Ix.UseItem(raid, owner, session.PublicKey, slot));
+        public bool TryDropItem(byte slot, byte pouch) =>
+            Connected && TrySendInteraction(Ix.DropItem(raid, owner, session.PublicKey, slot, pouch));
+        public bool TryPickupPouch(PublicKey source, byte index, byte pouch) =>
+            Connected && TrySendInteraction(Ix.PickupPouch(raid, owner, session.PublicKey, source, index, pouch));
+        public bool TryPickupBody(PublicKey victim) => Connected && TrySendInteraction(Ix.PickupBody(raid, owner, session.PublicKey, victim));
 
         bool TrySendInteraction(TransactionInstruction instruction)
         {

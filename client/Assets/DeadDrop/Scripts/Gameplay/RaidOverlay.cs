@@ -14,6 +14,10 @@ namespace DeadDrop.Gameplay
         readonly RectTransform lobby, hud, stick;
         readonly UnityEngine.UI.Text status, spellStatus, wardStatus;
         readonly UnityEngine.UI.Text vitals, bag, interaction, controls;
+        readonly UnityEngine.UI.Text feed;
+        readonly UnityEngine.UI.Button[] bagSlots = new UnityEngine.UI.Button[Chain.Layout.BagSlots];
+        readonly UnityEngine.UI.Text[] bagLabels = new UnityEngine.UI.Text[Chain.Layout.BagSlots];
+        readonly UnityEngine.UI.Button useItem, dropItem, recharge;
         readonly UnityEngine.UI.Button interactButton;
         readonly UnityEngine.UI.Image progress;
         readonly GameObject raidReadout;
@@ -27,7 +31,7 @@ namespace DeadDrop.Gameplay
         readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         public RaidOverlay(Transform parent, WarehouseMap map, Action join, Action preview, Action cast, Action ward,
-            Action<int> selectSpell, Action interact)
+            Action<int> selectSpell, Action interact, Action<int> selectItem, Action use, Action drop, Action reload)
         {
             var canvasObject = new GameObject("Raid overlay", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler),
                 typeof(UnityEngine.UI.GraphicRaycaster));
@@ -75,6 +79,10 @@ namespace DeadDrop.Gameplay
             AddButton(spell, cast);
             spellStatus = Label(spell, "SPARK WAND", 19, Accent, TextAnchor.MiddleCenter);
             spellStatus.fontStyle = FontStyle.Bold;
+            var reloadFrame = Panel(hud, "Recharge", right, right, new Vector2(-359, 126), new Vector2(-249, 71), Ink);
+            recharge = AddButton(reloadFrame, reload);
+            Label(reloadFrame, "RECHARGE", 14, White, TextAnchor.MiddleCenter);
+            reloadFrame.gameObject.SetActive(false);
             var wardFrame = Panel(hud, "Ward", right, right, new Vector2(-240, 191), new Vector2(-24, 136), Ink);
             wardButton = AddButton(wardFrame, ward);
             wardStatus = Label(wardFrame, "WARD", 19, White, TextAnchor.MiddleCenter);
@@ -93,8 +101,21 @@ namespace DeadDrop.Gameplay
             vitals = Label(Panel(readout, "Vitals", top, top, Vector2.zero, new Vector2(256, -40), Ink),
                 "", 15, White, TextAnchor.MiddleCenter);
             var topRight = Vector2.one;
-            bag = Label(Panel(readout, "Private bag", topRight, topRight, new Vector2(-420, 0), new Vector2(0, -40), Ink),
-                "", 15, White, TextAnchor.MiddleCenter);
+            var bagFrame = Panel(readout, "Private bag", topRight, topRight, new Vector2(-384, 0), new Vector2(0, -76), Ink);
+            bag = LabelAt(bagFrame, "BAG", 13, Accent, 9, -4, 366, 20);
+            for (int i = 0; i < bagSlots.Length; i++)
+            {
+                int slot = i;
+                var item = Panel(bagFrame, $"Bag slot {i + 1}", top, top,
+                    new Vector2(8 + i * 62, -29), new Vector2(66 + i * 62, -65), Ink);
+                bagSlots[i] = AddButton(item, () => selectItem(slot));
+                bagLabels[i] = Label(item, "—", 12, White, TextAnchor.MiddleCenter);
+            }
+            useItem = Button(bagFrame, "USE", 220, -80, 76, 34, Ink, Accent, use);
+            dropItem = Button(bagFrame, "DROP", 300, -80, 76, 34, Ink, Accent, drop);
+            SetBagActions(-1, false, false);
+            var feedFrame = Rect(readout, "Kill feed", topRight, topRight, new Vector2(-340, -121), new Vector2(0, -199));
+            feed = Label(feedFrame, "", 14, White, TextAnchor.UpperRight);
             var mapPanel = Panel(readout, "Raid minimap", top, top, new Vector2(0, -50), new Vector2(190, -268), Ink);
             var mapFrame = Rect(mapPanel, "Map crop", top, top, new Vector2(8, -8), new Vector2(182, -182));
             mapFrame.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
@@ -145,10 +166,11 @@ namespace DeadDrop.Gameplay
         public void SetRaidReadout(bool visible)
         {
             raidReadout.SetActive(visible);
+            recharge.gameObject.SetActive(visible && Application.isMobilePlatform);
             if (!visible) SetWarning(null, false, 0);
             if (controls != null)
                 controls.text = "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   1–3 SELECT   /   " +
-                    (visible ? "E INTERACT   /   R RECHARGE" : "Q WARD");
+                    (visible ? "E INTERACT   /   B BAG   /   R RECHARGE" : "Q WARD");
         }
 
         public void ShowRoute(WarehouseMap map, byte[] state, in RaidHazards hazard, Vector2Int position, float yaw)
@@ -178,6 +200,26 @@ namespace DeadDrop.Gameplay
         public void SetBag(string value)
         {
             if (bag.text != value) bag.text = value;
+        }
+
+        public void SetBagItem(int slot, string value)
+        {
+            if (bagLabels[slot].text != value) bagLabels[slot].text = value;
+        }
+
+        public void SetBagActions(int selected, bool canUse, bool canDrop)
+        {
+            for (int i = 0; i < bagSlots.Length; i++)
+                bagSlots[i].targetGraphic.color = i == selected ? new Color32(74, 96, 88, 255) : new Color32(32, 51, 55, 255);
+            useItem.gameObject.SetActive(selected >= 0);
+            dropItem.gameObject.SetActive(selected >= 0);
+            useItem.interactable = canUse;
+            dropItem.interactable = canDrop;
+        }
+
+        public void SetKillFeed(string value)
+        {
+            if (feed.text != value) feed.text = value;
         }
 
         public void SetInteraction(string value, bool canInteract = false, float fraction = 0)

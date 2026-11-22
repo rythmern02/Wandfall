@@ -1,6 +1,6 @@
 # Dead Drop: status and where to continue
 
-**Last updated:** 22 Nov 2026, Moonroot raid navigation and live extraction. Keep this file current at the end of every work session.
+**Last updated:** 22 Nov 2026, Phase 2 complete. Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -8,8 +8,8 @@
 | Phase | State |
 |---|---|
 | 0. Risk spikes | ✅ All 6 passed. Spikes 4 and 5 passed in the Android emulator (MWA connect + sign; 1 approval → 50/50 session-signed inputs). **One real phone / Seeker check still owed** |
-| 1. Programs | ✅ Done. Both programs on devnet; 12 raids run (11 settled end to end, 1 empty lobby cancelled) |
-| 2. Unity client | 🟡 Two Unity clients moved in Private ER raid #8, Unity casts spent charges in #9, and Unity opened a relic into its private bag in #10. The storm, minimap and Collector cues are wired to public state. Unity extracted with an empty bag in raid #11, which settled |
+| 1. Programs | ✅ Done. Both programs on devnet; 15 raids run (14 settled end to end, 1 empty lobby cancelled) |
+| 2. Unity client | ✅ Core raid loop complete. Movement, combat, the private bag, doors, storm, Collector, kill feed, extraction and settlement are wired. In devnet raid #14 two Unity sessions traded hits, and the surviving Warden extracted the relic and received the recorded payout |
 | 3. Game feel | ⏳ Not started |
 | 4. Bots, private lobbies, spectating | 🟡 Bots exist as TS scripts (`tools/bots`), not in Unity. Private lobbies work onchain (raid #4) |
 | 5. Demo + submission | ⏳ Not started |
@@ -25,11 +25,11 @@
 
 ## Next steps, in order
 
-1. **Phase 2 continued:** add bag item actions, door interaction, and the kill feed. Verify a Unity run that opens a relic, uses the raid cues, and extracts with a payout in the same devnet raid. Verify hits, loadout swaps, and remote effects with two Unity players.
+1. **Phase 3:** human playtests of Moonroot Grove, combat feedback, sound and input tuning, and a raid results and requeue flow. Include randomized dual-slot spell swaps and each consumable in playtest coverage.
 2. Roll out Ward with compatible authoritative state and tests, then connect cosmetic-only rewards to confirmed extraction.
 3. Test Android on a real phone / Seeker, including Mobile Wallet Adapter identity. Verify a browser-wallet join on the WebGL build.
 4. Measure the rigged wizard and Moonroot Grove against the 60 fps mobile target.
-5. Continue with Phase 3 game feel, Phase 4 bots / private lobby UI / spectator, and Phase 5 README + demo.
+5. Continue with Phase 4 bots / private lobby UI / spectator, and Phase 5 README + demo.
 
 ## What exists and where
 
@@ -38,12 +38,12 @@
 |---|---|
 | Game program | `EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi` (`programs/dead_drop_game`) |
 | Vault program | `GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC` (`programs/dead_drop_vault`) |
-| Config PDA | `Dk7oYsMaKcvfTRc7pSV7Sc99GVJkVCxjUqCCydb3L7S9` (PRD default rules, `raidsCreated` = 12) |
+| Config PDA | `Dk7oYsMaKcvfTRc7pSV7Sc99GVJkVCxjUqCCydb3L7S9` (PRD default rules, `raidsCreated` = 15) |
 | Vault state / test token mint | `7JW2HifK…` / `CHpF6UpGtznbBF3xVhmYDJ7SUuKH3jBGjv8KVKAAG4x7` (faucet: 1,000 tokens per 60 s) |
 | Free Play reserve | 1,300 test tokens before raid #9 (100 per raid + rollover) |
 | Private ER (TEE) | `https://devnet-tee.magicblock.app`, validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` |
 | Deploy / payer wallet | `~/.config/solana/civitas-deployer.json` (`Pga9oB2E…`), ~8.30 devnet SOL. Upgrade authority for both programs |
-| Raids on devnet | #0–#5 and #7–#11 settled; #6 cancelled. Early records in `docs/raids/`; Unity raids #8–#11 measured below |
+| Raids on devnet | #0–#5 and #7–#14 settled; #6 cancelled. Early records in `docs/raids/`; Unity raid evidence below |
 
 ### Code
 - `programs/dead_drop_game/src/sim.rs`: every game rule as pure functions (the tests drive these). `lib.rs`: instructions. `contexts.rs`: accounts. `state.rs`: `Rules` (all tunables) + accounts. `map_data.rs`: generated.
@@ -63,6 +63,7 @@
   - `Assets/DeadDrop/Scripts/Gameplay/`: code-built Moonroot Grove, same ground-plane box collision as Rust, Cinemachine shoulder camera, movement and aiming, and the Free Play UI. Map cm `(x, y)` maps to Unity metres `(x / 100, 0, -y / 100)`.
   - `Assets/DeadDrop/Scripts/Chain/RaidNet.cs`: one transaction for join and session creation, Private ER websocket subscriptions including the local player's private bag, and a single account snapshot per subscription to close the initial-state race.
   - In Free Play, use **E** or the contextual button to open a nearby relic or start extraction at an open exit. The HUD shows the authoritative countdown, six-slot bag, health, armour, and raid clock.
+  - **E** also interacts with doors, pouches and dropped bags. On desktop, **B** releases the cursor to select a private bag slot and use or drop it. Mobile uses the same buttons, with a separate Recharge button. The kill feed reads the public raid log.
   - The north-up minimap shows the current storm in blue, the upcoming circle as a dashed amber line during the configured warning window, open exits in mint, and the awake Collector in red. Exit beacons and the Collector model appear in the grove. The Collector heartbeat rises with proximity, and the hunted Warden gets a directional warning.
 
 ### Docs
@@ -127,6 +128,10 @@ unity command console status --project-path client          # compile / console 
 - Raid navigation replay: the next circle and warning appeared at the 10-second threshold, the outside-circle warning and three beacons appeared at the expected ticks, and only the targeted Warden saw the two-second lock-on. The Collector heartbeat played up close and stopped during stun. Anchor's decoder matched the new storm and Collector offsets against settled raid #10.
 - Devnet raid #11: Unity showed `STORM SHIFT IN 10s` and three extraction beacons when observed at tick 1803. The first attempt's acknowledgment outlasted the three-second client window. The retry started at tick 3352 and Unity observed Extracted by tick 3465 at 100 HP. The raid settled at tick 4800 with extracted mask 1. This run used an empty bag and verified no payout. The client now allows six seconds for interaction acknowledgment. All 17 Rust raid-rule tests passed.
 - Moonroot navigation WebGL build: 30.8 MB, built in 419 s. Open `http://127.0.0.1:8789/MoonrootHazardsWebGL/`. **Practice Spells** is available offline. The new raid cues run from live Free Play state.
+- Devnet raid #12 confirmed the Unity door toggle and settled without an extraction. In #13 the controlled test route stalled and settled without a payout.
+- Devnet raid #14 used the existing private settings for a controlled test with a slower storm and the Collector disabled. Two independent Unity session clients in the Editor handled combat, while a test driver guided movement. Unity opened a relic, dropped it and recovered it via the context action. The second client reduced the first Warden from 100 HP to 80. The first observed the remote cast and eliminated the second with Spark Wand at tick 614, which appeared in the live kill feed. Extraction started at tick 1804 and settled with mask 1. The loot value, payout account field and recipient token balance increase all matched at 3,699,226 base units (3.699226 devnet test tokens). This was a controlled private test, not a browser-wallet or open Free Play payout test.
+- All 22 Rust release tests passed, including the 10,000-raid loot-conservation test. Two diagnostics remain ignored.
+- Phase 2 local WebGL preview: 30.8 MB in 185 s with Unity's Build Times profile for the local build. Open `http://127.0.0.1:8789/PhaseTwoWebGL/` and choose **Practice Spells** for offline play. The live combat and payout verification used the Unity Editor.
 - Moonroot spellbook WebGL preview: 30.8 MB, built in 184 s. Chrome opened **Practice Spells** in Moonroot Grove and accepted keyboard spell selection. All four sounds were checked in the Unity Editor. The local browser entry is `http://127.0.0.1:8789/SpellbookWebGL/`.
 - Earlier Moonroot Grove WebGL preview: 30.7 MB, built in 189 s and opened in Chrome. Open `http://127.0.0.1:8789/MoonrootWebGL/` and choose **Practice Spells**. The existing Android APK predates the forest.
 - Earlier Veil Warden WebGL preview: 30.1 MB, built in 177 s. Open `http://127.0.0.1:8789/WizardWebGL/` and pick **Practice Spells**. Chrome loaded the wizard and practice HUD. Unity Play Mode verified walk, sprint, right strafe, idle, the Spark effect, and Ward expiry with the charge spent. The Android APK still contains the earlier operator blockout.
@@ -150,7 +155,7 @@ unity command console status --project-path client          # compile / console 
 - Real Seeker / Android phone check needed (the emulator can't do Seed Vault). The app needs its own MWA identity URI + Digital Asset Links before the Seeker build (sample shows "Verification failed").
 - The session key lives in memory only; closing the app mid-raid needs a re-approval.
 - iOS possible (Xcode 26.2 installed), but R2 scope. Not started.
-- Art: the outdoor raid now takes place in Moonroot Grove, with moonlight, drifting mist, moving fireflies, and a lantern-lit tree hollow. The custom Veil Warden costume is unchanged. **Practice Spells** offers Spark Wand, Scatter Wand and Beam Staff through buttons or 1–3, plus a six-second, single-use Ward preview. Live selection follows the equipped loadout. Live casts use the existing devnet hit/cooldown rules and 5° client aim assist. Remote cast presentation reads increases in the subscribed next-fire tick and still needs a live two-client check. Live Ward and extraction cosmetics are pending. Asset sources are tracked in `client/ASSET_LICENSES.md`.
+- Art: the outdoor raid takes place in Moonroot Grove. **Practice Spells** offers Spark Wand, Scatter Wand and Beam Staff through buttons or 1–3, plus a six-second, single-use Ward preview. Live casts follow the equipped loadout and use 5° client aim assist. Remote Spark delivery passed in raid #14. Live Ward and extraction cosmetics are pending. Asset sources are tracked in `client/ASSET_LICENSES.md`.
 - The pinned SDK requires WebGL to be the active Unity target when building WebGL. The SDK then imports the wallet UI prefabs and xNFT template automatically. Those generated copies are gitignored.
 - The current prototype starts a new session from the title screen. A raid results flow and requeue are still due.
 

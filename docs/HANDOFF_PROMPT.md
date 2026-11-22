@@ -7,8 +7,8 @@ Copy everything below the line into Codex (or any coding agent) opened at the re
 
 You are the lead engineer on **Dead Drop**, a mobile extraction battle royale on Solana built on
 MagicBlock, for MagicBlock's **Solana Blitz** (Entertainment Finance theme). Release **R0** from the PRD.
-Phases 0 and 1 are complete. Phase 2’s Warehouse and two-client movement milestone passed on devnet
-raid #8. Use `docs/STATUS.md` for the current Phase 2 task and test evidence.
+Phases 0–2 are complete. Devnet raid #14 verified two-client combat and a full Unity relic-to-payout
+run. Continue with Phase 3 game feel and use `docs/STATUS.md` for the current scope and test evidence.
 
 ## Read first, in this order (all in the repo)
 

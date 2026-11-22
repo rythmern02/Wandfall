@@ -31,10 +31,47 @@ namespace DeadDrop.Gameplay
         FloorPlan plan;
         int[,] doorTiles;
         GameObject[] doors, crates, exits;
+        readonly GameObject[] dropped = new GameObject[Chain.Layout.MaxPlayers * 3];
         MoonrootForest scenery;
         public Vector2Int PreviewSpawn => new(1810, 3260);
         internal Vector2Int SizeCm => new(plan.width * plan.tileCm, plan.height * plan.tileCm);
         internal Transform CreateCollector() => scenery.Collector(transform);
+
+        internal int NearbyDoor(byte[] state, Vector2Int position, int radius)
+        {
+            int nearest = -1;
+            float best = float.PositiveInfinity;
+            foreach (var door in plan.doors)
+            {
+                int mode = state[Chain.Layout.RaidDoors + door.index];
+                if (mode > 1) continue;
+                var a = TileCm(door.tiles[0]);
+                var b = TileCm(door.tiles[1]);
+                var centre = (a + b) / 2;
+                if (!InRange(position, centre, radius)) continue;
+                bool Occupied(Vector2Int tile) => Mathf.Abs(position.x - tile.x) < 75 && Mathf.Abs(position.y - tile.y) < 75;
+                if (mode == 1 && (Occupied(a) || Occupied(b))) continue;
+                float distance = (position - centre).sqrMagnitude;
+                if (distance >= best) continue;
+                nearest = door.index;
+                best = distance;
+            }
+            return nearest;
+        }
+
+        internal void ShowPouch(int slot, Vector2Int point, bool visible)
+        {
+            if (visible)
+            {
+                if (dropped[slot] == null)
+                {
+                    dropped[slot] = scenery.Relic(transform, World(point));
+                    dropped[slot].name = "Dropped pouch";
+                }
+                dropped[slot].transform.localPosition = World(point);
+            }
+            if (dropped[slot] != null && dropped[slot].activeSelf != visible) dropped[slot].SetActive(visible);
+        }
 
         internal Texture2D CreateMinimap()
         {
