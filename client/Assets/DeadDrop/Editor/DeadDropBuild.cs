@@ -23,7 +23,9 @@ namespace DeadDrop.EditorTools
         public static void Setup()
         {
             ImportWalletSample();
+            ImportTmpEssentials();
             ConfigurePlayer();
+            SetInputHandlingBoth();
             EnableCustomGradleTemplate();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -36,6 +38,27 @@ namespace DeadDrop.EditorTools
             if (string.IsNullOrEmpty(sample.displayName)) { Debug.LogError("[DeadDrop] Solana Wallet sample not found"); return; }
             if (!sample.isImported) sample.Import(UnityEditor.PackageManager.UI.Sample.ImportOptions.OverridePreviousImports);
             Debug.Log($"[DeadDrop] sample imported at {sample.importPath}");
+        }
+
+        /// TextMeshPro needs its default font + settings in Assets, or every TMP text is blank.
+        public static void ImportTmpEssentials()
+        {
+            if (AssetDatabase.FindAssets("t:TMP_Settings").Length > 0) return;
+            var pkg = Path.GetFullPath("Packages/com.unity.ugui/Package Resources/TMP Essential Resources.unitypackage");
+            if (!File.Exists(pkg)) { Debug.LogError($"[DeadDrop] TMP essentials not found at {pkg}"); return; }
+            AssetDatabase.ImportPackage(pkg, false);
+            Debug.Log("[DeadDrop] TMP essential resources imported");
+        }
+
+        /// The Solana SDK sample UI (StandaloneInputModule) reads the old Input Manager; our game code uses the
+        /// Input System. "Both" keeps each working. (No public API for this setting, so set it on ProjectSettings.)
+        public static void SetInputHandlingBoth()
+        {
+            var ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").FirstOrDefault();
+            if (ps == null) return;
+            var so = new SerializedObject(ps);
+            var p = so.FindProperty("activeInputHandler");
+            if (p != null && p.intValue != 2) { p.intValue = 2; so.ApplyModifiedPropertiesWithoutUndo(); Debug.Log("[DeadDrop] active input handling = Both"); }
         }
 
         public static void ConfigurePlayer()
