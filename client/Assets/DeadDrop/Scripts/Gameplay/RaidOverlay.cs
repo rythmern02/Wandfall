@@ -13,12 +13,17 @@ namespace DeadDrop.Gameplay
 
         readonly RectTransform lobby, hud, stick;
         readonly UnityEngine.UI.Text status, spellStatus, wardStatus;
+        readonly UnityEngine.UI.Text vitals, bag, interaction, controls;
+        readonly UnityEngine.UI.Button interactButton;
+        readonly UnityEngine.UI.Image progress;
+        readonly GameObject raidReadout;
         readonly UnityEngine.UI.Button play, practice, wardButton;
         readonly UnityEngine.UI.Button[] spells = new UnityEngine.UI.Button[SpellCatalog.OffensiveCount];
         readonly UnityEngine.UI.Text[] spellKeys = new UnityEngine.UI.Text[SpellCatalog.OffensiveCount];
         readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        public RaidOverlay(Transform parent, Action join, Action preview, Action cast, Action ward, Action<int> selectSpell)
+        public RaidOverlay(Transform parent, Action join, Action preview, Action cast, Action ward,
+            Action<int> selectSpell, Action interact)
         {
             var canvasObject = new GameObject("Raid overlay", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler),
                 typeof(UnityEngine.UI.GraphicRaycaster));
@@ -66,6 +71,23 @@ namespace DeadDrop.Gameplay
             wardButton = AddButton(wardFrame, ward);
             wardStatus = Label(wardFrame, "WARD", 19, White, TextAnchor.MiddleCenter);
             wardStatus.fontStyle = FontStyle.Bold;
+            var action = Panel(hud, "Raid interaction", right, right, new Vector2(-296, 191), new Vector2(-24, 136), Ink);
+            interactButton = AddButton(action, interact);
+            progress = Panel(action, "Channel progress", Vector2.zero, Vector2.zero,
+                new Vector2(0, 4), new Vector2(272, 0), Accent).GetComponent<UnityEngine.UI.Image>();
+            interaction = Label(action, "", 17, Accent, TextAnchor.MiddleCenter);
+            interaction.fontStyle = FontStyle.Bold;
+            action.gameObject.SetActive(false);
+
+            var top = new Vector2(0, 1);
+            var readout = Rect(hud, "Raid readout", top, new Vector2(1, 1), new Vector2(24, -83), new Vector2(-24, -123));
+            raidReadout = readout.gameObject;
+            vitals = Label(Panel(readout, "Vitals", top, top, Vector2.zero, new Vector2(256, -40), Ink),
+                "", 15, White, TextAnchor.MiddleCenter);
+            var topRight = Vector2.one;
+            bag = Label(Panel(readout, "Private bag", topRight, topRight, new Vector2(-420, 0), new Vector2(0, -40), Ink),
+                "", 15, White, TextAnchor.MiddleCenter);
+            raidReadout.SetActive(false);
             var bottom = new Vector2(.5f, 0);
             for (int i = 0; i < spells.Length; i++)
             {
@@ -81,8 +103,7 @@ namespace DeadDrop.Gameplay
             if (!Application.isMobilePlatform)
             {
                 var guide = Rect(hud, "Controls", Vector2.zero, new Vector2(1, 0), new Vector2(24, 46), new Vector2(-24, 18));
-                Label(guide, "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   1–3 SELECT   /   Q WARD (PRACTICE)   /   R RECHARGE",
-                    15, White, TextAnchor.MiddleLeft);
+                controls = Label(guide, "", 15, White, TextAnchor.MiddleLeft);
             }
             SetPlaying(false);
             SetStick(false, Vector2.zero);
@@ -94,6 +115,35 @@ namespace DeadDrop.Gameplay
         }
 
         public void SetBusy(bool busy) => play.interactable = practice.interactable = !busy;
+
+        public void SetRaidReadout(bool visible)
+        {
+            raidReadout.SetActive(visible);
+            if (controls != null)
+                controls.text = "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   1–3 SELECT   /   " +
+                    (visible ? "E INTERACT   /   R RECHARGE" : "Q WARD");
+        }
+
+        public void SetVitals(int health, int armour, int seconds)
+        {
+            string value = $"HP {health}   /   ARMOUR {armour}   /   {seconds / 60}:{seconds % 60:00}";
+            if (vitals.text != value) vitals.text = value;
+        }
+
+        public void SetBag(string value)
+        {
+            if (bag.text != value) bag.text = value;
+        }
+
+        public void SetInteraction(string value, bool canInteract = false, float fraction = 0)
+        {
+            bool visible = !string.IsNullOrEmpty(value);
+            if (interactButton.gameObject.activeSelf != visible) interactButton.gameObject.SetActive(visible);
+            if (!visible) return;
+            interactButton.interactable = canInteract;
+            if (interaction.text != value) interaction.text = value;
+            progress.rectTransform.sizeDelta = new Vector2(272 * Mathf.Clamp01(fraction), 4);
+        }
 
         public void SetPlaying(bool playing)
         {

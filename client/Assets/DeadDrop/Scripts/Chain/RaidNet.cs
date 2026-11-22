@@ -28,12 +28,13 @@ namespace DeadDrop.Chain
         IRpcClient tee;
         IWebSocket socket;
         Account session;
-        PublicKey raid, owner;
+        PublicKey raid, owner, localBag;
         int nextRequest;
         string blockhash;
         double nextBlockhash, feedStarted, lastRaidUpdate;
         uint latestTick;
         bool live, finished, refreshing, connecting;
+        double nextBagSubscription;
         int sendsInFlight;
         public bool Connected => live && blockhash != null && socket?.State == WebSocketState.Open &&
             Time.realtimeSinceStartupAsDouble - lastRaidUpdate <= 3;
@@ -41,6 +42,7 @@ namespace DeadDrop.Chain
         public PublicKey LocalPlayer { get; private set; }
         public event Action<byte[]> RaidChanged;
         public event Action<string, byte[]> PlayerChanged;
+        public event Action<byte[]> BagChanged;
         public event Action<string> Status;
 
         public async UniTask Join()
@@ -71,6 +73,7 @@ namespace DeadDrop.Chain
             if (account == null) throw new InvalidOperationException("Wallet connection cancelled.");
             owner = account.PublicKey;
             LocalPlayer = Pdas.Player(raid, owner);
+            localBag = Pdas.Bag(raid, owner);
             Debug.Log($"[DeadDrop] Devnet wallet {owner.Key}");
             var balance = await baseRpc.GetBalanceAsync(owner, Commitment.Confirmed);
             ct.ThrowIfCancellationRequested();
@@ -183,11 +186,18 @@ namespace DeadDrop.Chain
                 {
                     Subscribe(raid).Forget();
                     foreach (var player in playerAccounts) Subscribe(player).Forget();
+                    if (live) Subscribe(localBag).Forget();
                 }
                 else ReadMessage(message);
             }
 
             double now = Time.realtimeSinceStartupAsDouble;
+            if (live && socket?.State == WebSocketState.Open && now >= nextBagSubscription &&
+                !requests.ContainsValue(localBag) && !subscriptions.ContainsValue(localBag))
+            {
+                nextBagSubscription = now + 3;
+                Subscribe(localBag).Forget();
+            }
             if (socket?.State == WebSocketState.Open && live && !refreshing && now >= nextBlockhash)
                 RefreshBlockhash().Forget();
             // A lobby can be quiet before delegation. Active raids receive crank updates at 20 Hz.
@@ -220,6 +230,11 @@ namespace DeadDrop.Chain
                 {
                     if (json["result"]?.Type != JTokenType.Integer)
                     {
+                        if (requested.Equals(localBag))
+                        {
+                            nextBagSubscription = Time.realtimeSinceStartupAsDouble + 3;
+                            return;
+                        }
                         Reconnect().Forget();
                         return;
                     }
@@ -289,7 +304,14 @@ namespace DeadDrop.Chain
                 }
                 return;
             }
-            if (state.Length < Layout.PlayerLastCounter + 8) return;
+            if (key.Equals(localBag))
+            {
+                if (state.Length < Layout.BagItems + Layout.BagSlots * Layout.ItemSize) return;
+                slots[key.Key] = slot;
+                BagChanged?.Invoke(state);
+                return;
+            }
+            if (state.Length < Layout.PlayerExtractStart + 4) return;
             slots[key.Key] = slot;
             PlayerChanged?.Invoke(key.Key, state);
         }
@@ -323,6 +345,39 @@ namespace DeadDrop.Chain
 
         public bool TryFocus(bool swap) =>
             Connected && TrySendAction(Ix.SpellFocus(raid, owner, session.PublicKey, swap));
+
+        public bool TryStartInteraction(bool extract, byte slot) =>
+            Connected && TrySendInteraction(Ix.StartInteraction(raid, owner, session.PublicKey, extract, slot));
+
+        public bool TryFinishInteraction(bool extract, byte pouch) =>
+            Connected && TrySendInteraction(extract ? Ix.Extract(raid, owner, session.PublicKey)
+                : Ix.FinishOpen(raid, owner, session.PublicKey, pouch));
+
+        bool TrySendInteraction(TransactionInstruction instruction)
+        {
+            if (sendsInFlight >= 8) return false;
+            SendInteraction(instruction).Forget();
+            return true;
+        }
+
+        async UniTaskVoid SendInteraction(TransactionInstruction instruction)
+        {
+            // Interaction payloads repeat across attempts. Use a new blockhash to avoid duplicate signatures.
+            var rpc = tee;
+            sendsInFlight++;
+            try
+            {
+                var result = await rpc.GetLatestBlockHashAsync(Commitment.Processed);
+                string recentHash = result.Result?.Value?.Blockhash;
+                if (string.IsNullOrEmpty(recentHash) || !Connected ||
+                    lifetime.IsCancellationRequested || !ReferenceEquals(tee, rpc)) return;
+                var tx = NewTransaction(session.PublicKey, recentHash, instruction);
+                tx.Sign(session);
+                await rpc.SendTransactionAsync(tx.Serialize(), true, Commitment.Processed);
+            }
+            catch (Exception) { /* The interaction can be retried if its state is not confirmed. */ }
+            finally { sendsInFlight--; }
+        }
 
         bool TrySendAction(TransactionInstruction instruction)
         {

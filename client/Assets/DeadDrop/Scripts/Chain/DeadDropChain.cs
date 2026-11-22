@@ -15,6 +15,8 @@ namespace DeadDrop.Chain
         public static readonly PublicKey Vault = new("GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC");
         public static readonly PublicKey SessionProgram = new("KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5");
         public static readonly PublicKey System = new("11111111111111111111111111111111");
+        public static readonly PublicKey Magic = new("Magic11111111111111111111111111111111111111");
+        public static readonly PublicKey MagicContext = new("MagicContext1111111111111111111111111111111");
         public const string BaseRpc = "https://api.devnet.solana.com";
         public const string TeeRpc = "https://devnet-tee.magicblock.app";
     }
@@ -30,6 +32,7 @@ namespace DeadDrop.Chain
         public static PublicKey Config() => Find(Ids.Game, Encoding.UTF8.GetBytes("config"));
         public static PublicKey Raid(ulong id) => Find(Ids.Game, Encoding.UTF8.GetBytes("raid"), U64(id));
         public static PublicKey RaidLog(PublicKey raid) => Find(Ids.Game, Encoding.UTF8.GetBytes("raid_log"), raid.KeyBytes);
+        public static PublicKey RaidSecret(PublicKey raid) => Find(Ids.Game, Encoding.UTF8.GetBytes("raid_secret"), raid.KeyBytes);
         public static PublicKey Player(PublicKey raid, PublicKey owner) => Find(Ids.Game, Encoding.UTF8.GetBytes("player"), raid.KeyBytes, owner.KeyBytes);
         public static PublicKey Bag(PublicKey raid, PublicKey owner) => Find(Ids.Game, Encoding.UTF8.GetBytes("bag"), raid.KeyBytes, owner.KeyBytes);
         public static PublicKey Pouch(PublicKey raid, PublicKey owner, byte k) => Find(Ids.Game, Encoding.UTF8.GetBytes("pouch"), raid.KeyBytes, owner.KeyBytes, new[] { k });
@@ -42,13 +45,20 @@ namespace DeadDrop.Chain
     {
         public const int ConfigRaidsCreated = 219;
         public const int RaidState = 49, RaidPlayerCount = 227, RaidPlayers = 228, RaidLootReady = 518, RaidTick = 664;
-        public const int RaidMode = 48, RaidRules = 83, RaidCrateCount = 532, RaidCrates = 533, RaidExits = 653, RaidDoors = 741;
+        public const int RaidMode = 48, RaidRules = 83, RaidPointsMode = 531, RaidCrateCount = 532;
+        public const int RaidCrates = 533, RaidExits = 653, RaidDoors = 741;
         public const int RuleTickMs = 8, RuleExitsOpenTick = 21, RuleWalkSpeed = 28, RuleSprintSpeed = 30;
+        public const int RuleRaidEndTick = 23, RuleCrateOpenTicks = 33, RuleExtractTicks = 34;
+        public const int RuleInteractCm = 35, RuleExitRadiusCm = 37;
+        public const int RaidPouches = 765, PouchPositionSize = 9, RaidExtractedMask = 910;
         public const int MaxPlayers = 8, MaxCrates = 10;
         public const int RuleWeaponStats = 47, WeaponStatsSize = 9;
         public const int PlayerAimX = 83, PlayerAimY = 85, PlayerWeapons = 89, PlayerActive = 91, PlayerAmmo = 92;
         public const int PlayerReloading = 94, PlayerNextFire = 99;
         public const int PlayerStatus = 74, PlayerX = 75, PlayerY = 79, PlayerLastCounter = 103;
+        public const int PlayerIndex = 72, PlayerHealth = 87, PlayerArmour = 88, PlayerLastDamageTick = 121;
+        public const int PlayerOpening = 131, PlayerOpenStart = 132, PlayerExtractExit = 136, PlayerExtractStart = 137;
+        public const int BagItems = 72, BagSlots = 6, ItemSize = 10;
         public static ushort U16(byte[] d, int o) => BitConverter.ToUInt16(d, o);
         public static ulong U64(byte[] d, int o) => BitConverter.ToUInt64(d, o);
         public static uint U32(byte[] d, int o) => BitConverter.ToUInt32(d, o);
@@ -64,6 +74,10 @@ namespace DeadDrop.Chain
         static readonly byte[] DiscWeaponAction = { 69, 216, 115, 216, 115, 101, 32, 126 };
         static readonly byte[] DiscInput = { 231, 19, 239, 55, 106, 142, 96, 112 };
         static readonly byte[] DiscCreateSessionV2 = { 223, 233, 108, 7, 65, 194, 235, 38 };
+        static readonly byte[] DiscStartOpen = { 19, 239, 177, 194, 60, 255, 83, 91 };
+        static readonly byte[] DiscFinishOpen = { 218, 195, 118, 58, 217, 243, 55, 64 };
+        static readonly byte[] DiscStartExtract = { 95, 24, 108, 68, 98, 159, 115, 130 };
+        static readonly byte[] DiscExtract = { 39, 1, 91, 107, 190, 175, 160, 48 };
 
         /// gum `create_session_v2(top_up: Option<bool>, valid_until: Option<i64>, lamports: Option<u64>)`.
         public static TransactionInstruction CreateSessionV2(PublicKey owner, PublicKey session, long validUntilUnix, ulong topUpLamports)
@@ -157,6 +171,52 @@ namespace DeadDrop.Chain
                 },
                 Data = new List<byte>(DiscWeaponAction) { swap ? (byte)1 : (byte)0 }.ToArray(),
             };
+
+        public static TransactionInstruction StartInteraction(PublicKey raid, PublicKey owner, PublicKey session,
+            bool extract, byte slot) => new()
+        {
+            ProgramId = Ids.Game.KeyBytes,
+            Keys = new List<AccountMeta>
+            {
+                AccountMeta.ReadOnly(session, true),
+                AccountMeta.ReadOnly(raid, false),
+                AccountMeta.Writable(Pdas.Player(raid, owner), false),
+                AccountMeta.ReadOnly(Pdas.SessionTokenV2(owner, session), false),
+            },
+            Data = new List<byte>(extract ? DiscStartExtract : DiscStartOpen) { slot }.ToArray(),
+        };
+
+        public static TransactionInstruction FinishOpen(PublicKey raid, PublicKey owner, PublicKey session, byte pouch) => new()
+        {
+            ProgramId = Ids.Game.KeyBytes,
+            Keys = new List<AccountMeta>
+            {
+                AccountMeta.ReadOnly(session, true),
+                AccountMeta.Writable(raid, false),
+                AccountMeta.ReadOnly(Pdas.RaidSecret(raid), false),
+                AccountMeta.Writable(Pdas.Player(raid, owner), false),
+                AccountMeta.Writable(Pdas.Bag(raid, owner), false),
+                AccountMeta.Writable(Pdas.Pouch(raid, owner, pouch), false),
+                AccountMeta.ReadOnly(Pdas.SessionTokenV2(owner, session), false),
+            },
+            Data = new List<byte>(DiscFinishOpen) { pouch }.ToArray(),
+        };
+
+        public static TransactionInstruction Extract(PublicKey raid, PublicKey owner, PublicKey session) => new()
+        {
+            ProgramId = Ids.Game.KeyBytes,
+            Keys = new List<AccountMeta>
+            {
+                AccountMeta.Writable(session, true),
+                AccountMeta.ReadOnly(raid, false),
+                AccountMeta.Writable(Pdas.Player(raid, owner), false),
+                AccountMeta.Writable(Pdas.Bag(raid, owner), false),
+                AccountMeta.ReadOnly(Pdas.SessionTokenV2(owner, session), false),
+                AccountMeta.ReadOnly(Ids.Magic, false),
+                AccountMeta.Writable(Ids.MagicContext, false),
+            },
+            Data = DiscExtract,
+        };
 
         /// `input(tick, counter, mx, my, sprint, aim_x, aim_y)`, signed by the session key.
         public static TransactionInstruction Input(PublicKey raid, PublicKey owner, PublicKey session, uint tick, ulong counter, short mx, short my, bool sprint, short aimX, short aimY)

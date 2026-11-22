@@ -72,6 +72,54 @@ namespace DeadDrop.Gameplay
 
         static Vector2Int TileCm(int[] tile) => new(tile[0] * 100 + 50, tile[1] * 100 + 50);
 
+        internal static bool InRange(Vector2Int position, Vector2Int target, int radius)
+        {
+            var delta = position - target;
+            // Rust floors the integer square root before comparing to the radius.
+            return delta.sqrMagnitude < (long)(radius + 1) * (radius + 1);
+        }
+
+        internal bool TryInteractionPoint(byte[] state, bool extract, int slot, out Vector2Int point)
+        {
+            point = default;
+            int spawn;
+            int[][] points;
+            if (extract)
+            {
+                if ((uint)slot >= 3 || Chain.Layout.U32(state, Chain.Layout.RaidTick) <
+                    Chain.Layout.U16(state, Chain.Layout.RaidRules + Chain.Layout.RuleExitsOpenTick)) return false;
+                spawn = state[Chain.Layout.RaidExits + slot];
+                points = plan.exits;
+            }
+            else
+            {
+                if ((uint)slot >= Mathf.Min(state[Chain.Layout.RaidCrateCount], Chain.Layout.MaxCrates)) return false;
+                int offset = Chain.Layout.RaidCrates + slot * 3;
+                if (state[offset + 1] != 0) return false;
+                spawn = state[offset];
+                points = plan.crateSpawns;
+            }
+            if (spawn >= points.Length) return false;
+            point = TileCm(points[spawn]);
+            return true;
+        }
+
+        internal int FindInteraction(byte[] state, Vector2Int position, bool extract, int radius)
+        {
+            int count = extract ? 3 : Mathf.Min(state[Chain.Layout.RaidCrateCount], Chain.Layout.MaxCrates);
+            int nearest = -1;
+            float bestDistance = float.PositiveInfinity;
+            for (int slot = 0; slot < count; slot++)
+            {
+                if (!TryInteractionPoint(state, extract, slot, out var point) || !InRange(position, point, radius)) continue;
+                float distance = (position - point).sqrMagnitude;
+                if (distance >= bestDistance) continue;
+                bestDistance = distance;
+                nearest = slot;
+            }
+            return nearest;
+        }
+
         bool Blocked(int x, int y)
         {
             int tx = Mathf.FloorToInt(x * .01f), ty = Mathf.FloorToInt(y * .01f);

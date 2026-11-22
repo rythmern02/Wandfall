@@ -25,6 +25,12 @@ namespace DeadDrop.Gameplay
         static readonly float[] PracticeRanges = { 12, 6, 18 };
         static readonly float[] PracticeCooldowns = { .35f, 1f, .15f };
         int practiceSpell, visibleLoadout = -1, visibleSpell = -1;
+        int interactionSlot = -1;
+        bool extracting, finishing, extracted;
+        uint previousChannelTick;
+        double interactionDeadline;
+        string interactionResult;
+        double interactionResultUntil;
         static readonly float AimAssistCos = Mathf.Cos(5 * Mathf.Deg2Rad);
 
         readonly Dictionary<string, Actor> remotes = new();
@@ -187,7 +193,7 @@ namespace DeadDrop.Gameplay
         void Start()
         {
             Application.targetFrameRate = 60;
-            overlay = new RaidOverlay(transform, JoinRaid, StartPreview, Cast, CastWard, SelectSpell);
+            overlay = new RaidOverlay(transform, JoinRaid, StartPreview, Cast, CastWard, SelectSpell, Interact);
             spellEffects = new SpellEffects(transform, spellLight, spellSounds);
             local = new Actor(operatorModel, operatorController, transform, true);
             position = map.PreviewSpawn;
@@ -214,6 +220,7 @@ namespace DeadDrop.Gameplay
             partial = Vector2.zero;
             lastTick = Time.realtimeSinceStartupAsDouble;
             overlay.SetPlaying(true);
+            overlay.SetRaidReadout(false);
             overlay.SetStatus("MOONROOT GROVE  /  PRACTICE");
             LockCursor();
         }
@@ -228,6 +235,7 @@ namespace DeadDrop.Gameplay
             net.Status += overlay.SetStatus;
             net.RaidChanged += OnRaid;
             net.PlayerChanged += OnPlayer;
+            net.BagChanged += OnBag;
             JoinAsync().Forget();
         }
 
@@ -255,7 +263,9 @@ namespace DeadDrop.Gameplay
                 alive = false;
                 overlay.SetPlaying(false);
                 overlay.SetBusy(true);
-                overlay.SetStatus("RAID COMPLETE");
+                bool escaped = extracted || (casterState != null && state.Length > Layout.RaidExtractedMask &&
+                    (state[Layout.RaidExtractedMask] & (1 << casterState[Layout.PlayerIndex])) != 0);
+                overlay.SetStatus(escaped ? "EXTRACTED  /  RAID COMPLETE" : "RAID COMPLETE");
                 Cursor.lockState = CursorLockMode.None;
                 return;
             }
@@ -269,6 +279,8 @@ namespace DeadDrop.Gameplay
                 live = true;
                 lastTick = Time.realtimeSinceStartupAsDouble;
                 overlay.SetPlaying(true);
+                overlay.SetRaidReadout(true);
+                overlay.SetBag("BAG  /  CONNECTING");
                 LockCursor();
             }
         }
@@ -298,7 +310,12 @@ namespace DeadDrop.Gameplay
                 acknowledged = counter;
                 serverPosition = point;
                 pending.RemoveAll(frame => frame.Counter <= acknowledged);
-                if (!active) overlay.SetStatus("OPERATOR DOWN");
+                if (!active)
+                {
+                    extracted = state[Layout.PlayerStatus] == 2;
+                    overlay.SetStatus(extracted ? "EXTRACTED  /  WAITING FOR RAID END" : "WARDEN DOWN");
+                    Cursor.lockState = CursorLockMode.None;
+                }
                 Reconcile();
             }
             else
@@ -369,6 +386,7 @@ namespace DeadDrop.Gameplay
             if (Keyboard.current is { } keys)
             {
                 if (keys.rKey.wasPressedThisFrame) Focus(false);
+                if (keys.eKey.wasPressedThisFrame) Interact();
                 if (keys.digit1Key.wasPressedThisFrame) SelectSpell(0);
                 if (keys.digit2Key.wasPressedThisFrame) SelectSpell(1);
                 if (keys.digit3Key.wasPressedThisFrame) SelectSpell(2);
@@ -381,6 +399,7 @@ namespace DeadDrop.Gameplay
             if (!Application.isMobilePlatform && Cursor.lockState == CursorLockMode.Locked &&
                 Mouse.current?.leftButton.isPressed == true) Cast();
             overlay.SetWard(preview, wardUsed, wardUntil - now);
+            UpdateInteraction(now);
             spellEffects.Update(local.Position, preview && now < wardUntil, now);
             if (ready)
             {
@@ -428,6 +447,139 @@ namespace DeadDrop.Gameplay
             wardUntil = Time.realtimeSinceStartupAsDouble + 6;
             local.Cast(SpellKind.Ward);
             spellEffects.PlayWard(local.Position);
+        }
+
+        void OnBag(byte[] data)
+        {
+            bool points = raidState != null && raidState[Layout.RaidPointsMode] != 0;
+            var labels = new string[Layout.BagSlots];
+            for (int slot = 0; slot < labels.Length; slot++)
+            {
+                int offset = Layout.BagItems + slot * Layout.ItemSize;
+                labels[slot] = data[offset] switch
+                {
+                    1 => points ? $"{Layout.U64(data, offset + 2)} pts"
+                        : $"{Layout.U64(data, offset + 2) / 1_000_000m:0.##} loot",
+                    2 => "Flash",
+                    3 => "Armour",
+                    4 => "Heal",
+                    _ => "—",
+                };
+            }
+            overlay.SetBag($"BAG   {string.Join("  ·  ", labels)}");
+        }
+
+        int InteractionRadius(bool exit) => Layout.U16(raidState,
+            Layout.RaidRules + (exit ? Layout.RuleExitRadiusCm : Layout.RuleInteractCm));
+
+        int NearbyInteraction(out bool exit)
+        {
+            int slot = map.FindInteraction(raidState, serverPosition, true, InteractionRadius(true));
+            exit = slot >= 0;
+            return exit ? slot : map.FindInteraction(raidState, serverPosition, false, InteractionRadius(false));
+        }
+
+        void Interact()
+        {
+            if (!live || !alive || !net.Connected || casterState == null || interactionSlot >= 0) return;
+            int slot = NearbyInteraction(out bool exit);
+            if (slot < 0 || !net.TryStartInteraction(exit, (byte)slot)) return;
+            extracting = exit;
+            interactionSlot = slot;
+            previousChannelTick = Layout.U32(casterState, exit ? Layout.PlayerExtractStart : Layout.PlayerOpenStart);
+            interactionDeadline = Time.realtimeSinceStartupAsDouble + 3;
+            interactionResult = null;
+            finishing = false;
+        }
+
+        byte OverflowPouch()
+        {
+            if (raidState.Length < Layout.RaidPouches + 16 * Layout.PouchPositionSize) return 0;
+            int first = Layout.RaidPouches + casterState[Layout.PlayerIndex] * 2 * Layout.PouchPositionSize;
+            int second = first + Layout.PouchPositionSize;
+            if (raidState[first + 8] == 0) return 0;
+            if (raidState[second + 8] == 0) return 1;
+
+            var firstPoint = new Vector2Int(Layout.I32(raidState, first), Layout.I32(raidState, first + 4));
+            var secondPoint = new Vector2Int(Layout.I32(raidState, second), Layout.I32(raidState, second + 4));
+            return (serverPosition - firstPoint).sqrMagnitude < (serverPosition - secondPoint).sqrMagnitude
+                ? (byte)0 : (byte)1;
+        }
+
+        void EndInteraction(string result, double now)
+        {
+            interactionSlot = -1;
+            interactionResult = result;
+            interactionResultUntil = now + 1.5;
+        }
+
+        void UpdateInteraction(double now)
+        {
+            if (!live || casterState == null)
+            {
+                overlay.SetInteraction(null);
+                return;
+            }
+            uint tick = Layout.U32(raidState, Layout.RaidTick);
+            int remaining = Math.Max(0, Layout.U16(raidState, Layout.RaidRules + Layout.RuleRaidEndTick) - (int)tick);
+            overlay.SetVitals(casterState[Layout.PlayerHealth], casterState[Layout.PlayerArmour],
+                (int)Math.Ceiling(remaining * tickMs / 1000));
+            if (!alive)
+            {
+                interactionSlot = -1;
+                overlay.SetInteraction(null);
+                return;
+            }
+            if (interactionSlot < 0)
+            {
+                if (now < interactionResultUntil && interactionResult != null)
+                {
+                    overlay.SetInteraction(interactionResult);
+                    return;
+                }
+                int slot = NearbyInteraction(out bool exit);
+                string key = Application.isMobilePlatform ? "" : "  /  E";
+                overlay.SetInteraction(slot < 0 ? null : (exit ? "EXTRACT" : "OPEN RELIC") + key, net.Connected);
+                return;
+            }
+            if (!map.TryInteractionPoint(raidState, extracting, interactionSlot, out var point))
+            {
+                int openedBy = Layout.RaidCrates + interactionSlot * 3 + 2;
+                EndInteraction(!extracting && raidState[openedBy] == casterState[Layout.PlayerIndex]
+                    ? "RELIC OPENED" : "RELIC TAKEN", now);
+                return;
+            }
+            if (!WarehouseMap.InRange(serverPosition, point, InteractionRadius(extracting) + (extracting ? 30 : 50)))
+            {
+                EndInteraction("MOVED OUT OF RANGE", now);
+                return;
+            }
+
+            uint start = Layout.U32(casterState, extracting ? Layout.PlayerExtractStart : Layout.PlayerOpenStart);
+            int slotOnChain = casterState[extracting ? Layout.PlayerExtractExit : Layout.PlayerOpening];
+            bool started = slotOnChain == interactionSlot && start != previousChannelTick;
+            if ((!started || finishing) && now >= interactionDeadline)
+            {
+                EndInteraction("ACTION UNCONFIRMED  /  TRY AGAIN", now);
+                return;
+            }
+            uint damage = Layout.U32(casterState, Layout.PlayerLastDamageTick);
+            if (started && damage != 0 && damage >= start)
+            {
+                EndInteraction("INTERRUPTED BY DAMAGE", now);
+                return;
+            }
+            int duration = raidState[Layout.RaidRules + (extracting ? Layout.RuleExtractTicks : Layout.RuleCrateOpenTicks)];
+            int elapsed = started && tick >= start ? (int)(tick - start) : 0;
+            if (started && elapsed >= duration && !finishing && net.TryFinishInteraction(extracting, OverflowPouch()))
+            {
+                finishing = true;
+                interactionDeadline = now + 3;
+            }
+            int seconds = (int)Math.Ceiling(Math.Max(0, duration - elapsed) * tickMs / 1000);
+            string phase = extracting ? "EXTRACTING" : "OPENING RELIC";
+            overlay.SetInteraction(!started || finishing ? "CONFIRMING…" : $"{phase}  /  {seconds}s",
+                false, finishing ? 1 : elapsed / (float)Math.Max(1, duration));
         }
 
         void SelectSpell(int spell)
