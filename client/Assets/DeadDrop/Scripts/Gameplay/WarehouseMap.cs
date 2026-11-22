@@ -11,6 +11,7 @@ namespace DeadDrop.Gameplay
         [SerializeField] TextAsset source;
         [SerializeField] Material surface;
         [SerializeField] Material signal;
+        [SerializeField] Texture2D floorTexture, wallTexture;
 
         [Serializable]
         sealed class FloorPlan
@@ -36,11 +37,13 @@ namespace DeadDrop.Gameplay
         Material walls, caps, charcoal, amber, ice, kit, visor;
         public Vector2Int PreviewSpawn => TileCm(plan.hotspots[0]) + new Vector2Int(-600, 200);
 
-        public void Configure(TextAsset data, Material lit, Material emissive)
+        public void Configure(TextAsset data, Material lit, Material emissive, Texture2D concreteFloor, Texture2D concreteWall)
         {
             source = data;
             surface = lit;
             signal = emissive;
+            floorTexture = concreteFloor;
+            wallTexture = concreteWall;
         }
 
         void Awake()
@@ -57,10 +60,12 @@ namespace DeadDrop.Gameplay
             ice = Tint(signal, 0x61e7d5, .35f, .65f);
             kit = Tint(surface, 0x52646a, .18f);
             visor = Tint(signal, 0xb8eddd, .5f, .3f);
-            var floor = Tint(surface, 0x415052, .23f);
+            var floor = Tint(surface, 0xb2bab6, .25f);
+            floor.mainTexture = floorTexture;
+            floor.mainTextureScale = new Vector2(plan.width / 5f, plan.height / 5f);
             var seam = Tint(surface, 0x2b393a, .15f);
             var concrete = Tint(surface, 0x394549, .12f);
-            var warmPanel = Tint(surface, 0x786750, .18f);
+            var wallMaterials = new Dictionary<(int length, bool warm), Material>();
 
             Box(transform, "Concrete slab", new Vector3(plan.width / 2f, -.18f, -plan.height / 2f),
                 new Vector3(plan.width, .36f, plan.height), floor, true);
@@ -97,15 +102,22 @@ namespace DeadDrop.Gameplay
                 for (int i = x; i < x + width; i++) consumed[i, j] = true;
 
                 Vector3 middle = new(x + width / 2f, 1.5f, -y - height / 2f);
-                var wall = Box(transform, "Wall", middle, new Vector3(width, 3, height),
-                    (x + y) % 5 == 0 ? warmPanel : walls, true);
+                int length = Mathf.Max(width, height);
+                bool warm = (x + y) % 5 == 0;
+                if (!wallMaterials.TryGetValue((length, warm), out var cladding))
+                {
+                    cladding = Tint(surface, warm ? 0xc2a47c : 0x8aacae, .2f);
+                    cladding.mainTexture = wallTexture;
+                    cladding.mainTextureScale = new Vector2(length / 4f, .75f);
+                    wallMaterials.Add((length, warm), cladding);
+                }
+                var wall = Box(transform, "Wall", middle, new Vector3(width, 3, height), cladding, true);
                 wall.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.On;
                 Box(transform, "Concrete footing", new Vector3(middle.x, .27f, middle.z),
                     new Vector3(width + .012f, .54f, height + .012f), concrete);
                 Box(transform, "Steel cap", new Vector3(middle.x, 2.91f, middle.z),
                     new Vector3(width + .018f, .16f, height + .018f), caps);
 
-                int length = Mathf.Max(width, height);
                 for (int p = 2; p < length; p += 4)
                 {
                     Vector3 rib = new(x + (width > 1 ? p : .5f), 1.55f, -y - (width > 1 ? .5f : p));
@@ -113,6 +125,8 @@ namespace DeadDrop.Gameplay
                         width > 1 ? new Vector3(.16f, 2.7f, 1.045f) : new Vector3(1.045f, 2.7f, .16f), charcoal);
                 }
             }
+
+            AddTrusses();
 
             doorTiles = new int[plan.width, plan.height];
             doors = new GameObject[plan.doors.Length];
@@ -160,6 +174,64 @@ namespace DeadDrop.Gameplay
                 Box(marker, "Beacon light", new Vector3(-.91f, 1.62f, -.86f), new Vector3(.2f, .16f, .2f), ice);
                 exits[i] = marker.gameObject;
             }
+        }
+
+        void AddTrusses()
+        {
+            var assembly = Group(transform, "Overhead gantries", Vector3.zero);
+            var lamp = Tint(signal, 0xffd396, .3f, 1.25f);
+            // The gantries sit above the camera and play area. They have no gameplay colliders.
+            foreach (var hotspot in plan.hotspots)
+            {
+                float x = hotspot[0] + .5f;
+                int northRow = hotspot[1] - 10;
+                int southRow = hotspot[1] + 11;
+                float north = -northRow - .5f;
+                float south = -southRow - .5f;
+                float span = north - south;
+                float centre = (north + south) * .5f;
+                Box(assembly, "Truss lower chord", new Vector3(x, 5.05f, centre),
+                    new Vector3(.26f, .19f, span + .2f), charcoal);
+                Box(assembly, "Truss upper chord", new Vector3(x, 6.25f, centre),
+                    new Vector3(.23f, .18f, span + .2f), caps);
+                for (int brace = 0; brace < 8; brace++)
+                {
+                    float section = span / 8;
+                    var support = Box(assembly, "Truss diagonal", new Vector3(x, 5.65f, north - (brace + .5f) * section),
+                        new Vector3(.15f, .12f, Mathf.Sqrt(section * section + 1.44f)), walls);
+                    float angle = Mathf.Atan2(1.2f, section) * Mathf.Rad2Deg;
+                    support.transform.localRotation = Quaternion.Euler(brace % 2 == 0 ? angle : -angle, 0, 0);
+                }
+                foreach (int row in new[] { northRow, southRow })
+                {
+                    // Mount the gantry on a wall tile so the support stays outside the playable floor.
+                    int column = NearestWallColumn(row, hotspot[0]);
+                    float post = column + .5f;
+                    float z = -row - .5f;
+                    Box(assembly, "Gantry post", new Vector3(post, 4.63f, z),
+                        new Vector3(.34f, 3.27f, .34f), caps);
+                    if (column != hotspot[0])
+                        Box(assembly, "Wall bracket", new Vector3((x + post) / 2, 5.05f, z),
+                            new Vector3(Mathf.Abs(x - post) + .28f, .22f, .32f), charcoal);
+                }
+                foreach (float z in new[] { centre - 4f, centre + 4f })
+                {
+                    Box(assembly, "Strip fixture", new Vector3(x, 4.91f, z), new Vector3(.37f, .12f, 3.3f), charcoal);
+                    Box(assembly, "Strip diffuser", new Vector3(x, 4.84f, z), new Vector3(.25f, .04f, 3.14f), lamp);
+                }
+            }
+        }
+
+        int NearestWallColumn(int row, int start)
+        {
+            for (int distance = 0; distance < plan.width; distance++)
+            {
+                int left = start - distance;
+                int right = start + distance;
+                if (left >= 0 && plan.rows[row][left] == '#') return left;
+                if (right < plan.width && plan.rows[row][right] == '#') return right;
+            }
+            throw new InvalidOperationException($"Warehouse gantry needs a wall on row {row}.");
         }
 
         public static Vector3 World(Vector2Int cm) => new(cm.x * .01f, 0, -cm.y * .01f);

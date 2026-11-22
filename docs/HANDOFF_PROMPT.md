@@ -7,7 +7,8 @@ Copy everything below the line into Codex (or any coding agent) opened at the re
 
 You are the lead engineer on **Dead Drop**, a mobile extraction battle royale on Solana built on
 MagicBlock, for MagicBlock's **Solana Blitz** (Entertainment Finance theme). Release **R0** from the PRD.
-Another agent did Phases 0 and 1 and started Phase 2. Continue from where it stopped. Don't redo finished work.
+Phases 0 and 1 are complete. Phase 2’s Warehouse and two-client movement milestone passed on devnet
+raid #8. Use `docs/STATUS.md` for the current Phase 2 task and test evidence.
 
 ## Read first, in this order (all in the repo)
 
@@ -52,13 +53,13 @@ Each must be true, visible in the demo and explained in the README:
    in the emulator; game client not built yet; WebGL not built yet.
 7. Fun with 2 real players + bots. ⏳
 
-## Your task now: Phase 2, the Unity client (grey boxes first)
+## Phase 2 implementation and acceptance criteria
 
 Stack: Unity **6000.3.29f1** (URP 3D) in `client/`, Solana Unity SDK pinned @ `bd0d30f`, Cinemachine
 3.1.7, Input System only. Build with the Unity CLI (`~/.unity/bin/unity`) through editor scripts and batch
 or `script eval` builds; keep scenes generated from code (see `client/Assets/DeadDrop/Editor/DeadDropBuild.cs`).
 
-Do these in order. Get **two clients moving on one map through the rollup** before anything else:
+The first movement milestone below is implemented and verified on devnet. Its acceptance criteria remain useful for regression checks:
 
 1. **Warehouse scene from data.** Editor script that generates the 3D map from
    `client/Assets/DeadDrop/Data/warehouse.json` (64×64 m, 1 tile = 1 m, `rows` uses `#` wall, `D` door;

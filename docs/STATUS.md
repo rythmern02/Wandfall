@@ -8,8 +8,8 @@
 | Phase | State |
 |---|---|
 | 0. Risk spikes | ✅ All 6 passed. Spikes 4 and 5 passed in the Android emulator (MWA connect + sign; 1 approval → 50/50 session-signed inputs). **One real phone / Seeker check still owed** |
-| 1. Programs | ✅ Done. Both programs on devnet; 8 raids run (7 settled end to end, 1 empty lobby cancelled) |
-| 2. Unity client | 🟡 Warehouse and third-person movement verified in Unity Play Mode. Devnet lobby, rollup subscriptions and prediction implemented. Two-client movement verification in progress |
+| 1. Programs | ✅ Done. Both programs on devnet; 9 raids run (8 settled end to end, 1 empty lobby cancelled) |
+| 2. Unity client | 🟡 Warehouse and third-person movement verified in Unity Play Mode. Two Unity clients moved in one Private ER raid (#8), which settled on devnet. Final Android APK ran on the emulator; WebGL practice loaded in Chrome |
 | 3. Game feel | ⏳ Not started |
 | 4. Bots, private lobbies, spectating | 🟡 Bots exist as TS scripts (`tools/bots`), not in Unity. Private lobbies work onchain (raid #4) |
 | 5. Demo + submission | ⏳ Not started |
@@ -25,11 +25,10 @@
 
 ## Next steps, in order
 
-1. **Phase 2 milestone:** verify two independent Unity clients moving in one devnet raid. Start the two-player keeper with `npx tsx keeper/unity.ts` from `tools/`. Use two separately funded devnet wallets. Select **Play Free Raid** on both clients and compare their movement with both PlayerState counters on the Private ER.
-2. Check the Android build on a phone / Seeker, including Mobile Wallet Adapter identity. Check the browser wallet and WebGL controls.
-3. Add shooting and aim assist, crate interaction, extraction, storm, Collector visuals, and the full raid HUD.
-4. Import original or properly licensed free character and environment models. Replace the Warehouse and operator blockout, then measure against the 60 fps mobile target.
-5. Continue with Phase 3 game feel, Phase 4 bots / private lobby UI / spectator, and Phase 5 README + demo.
+1. **Phase 2 continued:** add shooting and the 5° aim assist, crate interaction, extraction, storm, Collector visuals, and the full raid HUD.
+2. Test Android on a real phone / Seeker, including Mobile Wallet Adapter identity. Verify a browser-wallet join on the WebGL build.
+3. Import an original or properly licensed free operator rig and environment models. Replace the placeholder gait and measure against the 60 fps mobile target.
+4. Continue with Phase 3 game feel, Phase 4 bots / private lobby UI / spectator, and Phase 5 README + demo.
 
 ## What exists and where
 
@@ -38,12 +37,12 @@
 |---|---|
 | Game program | `EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi` (`programs/dead_drop_game`) |
 | Vault program | `GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC` (`programs/dead_drop_vault`) |
-| Config PDA | `Dk7oYsMaKcvfTRc7pSV7Sc99GVJkVCxjUqCCydb3L7S9` (PRD default rules, `raidsCreated` = 8) |
+| Config PDA | `Dk7oYsMaKcvfTRc7pSV7Sc99GVJkVCxjUqCCydb3L7S9` (PRD default rules, `raidsCreated` = 9) |
 | Vault state / test token mint | `7JW2HifK…` / `CHpF6UpGtznbBF3xVhmYDJ7SUuKH3jBGjv8KVKAAG4x7` (faucet: 1,000 tokens per 60 s) |
-| Free Play reserve | ~1,400 test tokens left (100 per raid + rollover) |
+| Free Play reserve | 1,300 test tokens left (100 per raid + rollover) |
 | Private ER (TEE) | `https://devnet-tee.magicblock.app`, validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` |
-| Deploy / payer wallet | `~/.config/solana/civitas-deployer.json` (`Pga9oB2E…`), ~8.34 devnet SOL. Upgrade authority for both programs |
-| Raids on devnet | #0–#5, #7 settled; #6 cancelled. Records in `docs/raids/` |
+| Deploy / payer wallet | `~/.config/solana/civitas-deployer.json` (`Pga9oB2E…`), ~8.30 devnet SOL. Upgrade authority for both programs |
+| Raids on devnet | #0–#5, #7–#8 settled; #6 cancelled. Early records in `docs/raids/`; Unity raid #8 measured below |
 
 ### Code
 - `programs/dead_drop_game/src/sim.rs`: every game rule as pure functions (the tests drive these). `lib.rs`: instructions. `contexts.rs`: accounts. `state.rs`: `Rules` (all tunables) + accounts. `map_data.rs`: generated.
@@ -91,6 +90,9 @@ npx tsx keeper/unity.ts                                      # wait for two Unit
 unity open client && unity status --until-ready --project-path client
 unity command script eval --code 'DeadDrop.EditorTools.DeadDropBuild.Setup();' --timeout 600 --project-path client
 unity command script eval --code 'DeadDrop.EditorTools.DeadDropBuild.BuildAndroidCli();' --timeout 3000 --project-path client
+# Switch to the platform first, then wait for Unity to import and compile.
+unity command script eval --code 'UnityEditor.EditorUserBuildSettings.SwitchActiveBuildTargetAsync(UnityEditor.BuildTargetGroup.WebGL, UnityEditor.BuildTarget.WebGL);' --project-path client
+unity command script recompile_status --project-path client
 unity command script eval --code 'DeadDrop.EditorTools.DeadDropBuild.BuildWebGLCli();' --timeout 3000 --project-path client
 unity command console status --project-path client          # compile / console errors
 
@@ -107,9 +109,12 @@ unity command console status --project-path client          # compile / console 
 - One wallet approval per raid (TS and Unity). Raid end → payout: 7–11 s.
 - Unity on emulator: session-signed inputs 50/50; confirm p50 195 ms / p90 294 ms (polling; subscriptions will be faster).
 - Unity Warehouse Play Mode: synthetic sprint moved the operator from X 10.50 m to 62.70 m, stopping at the boundary. A direct wall-slide probe was blocked at X 131 cm. Cinemachine followed the moving operator.
+- Devnet raid #8: Android emulator joined with one transaction approval through Fake Wallet after a wallet timeout and app restart. The second Unity client ran in the Editor using an existing disposable devnet signer in a temporary test harness. The Editor observed all three account subscriptions and rendered the Android player at the rollup coordinates.
+- Raid #8 reached Settled at tick 2820. Final base PlayerStates confirm editor spawn (250, 2550) → (2466, 2416) cm, counter 2242, and Android spawn (4050, 6150) → (4174, 6274) cm, counter 1260. These are settled single-raid observations.
 - Account offsets matched Anchor against devnet raid #5, including the 50 ms tick interval, 400 / 600 cm/s movement rules, crate openings, exit selection, door states and player aim.
 - Rust release suite: 22 tests passed, 2 diagnostic tests ignored. The 10,000-raid loot-conservation test took 76.78 s.
-- Android APK (SDK wallet sample): 55 MB. First IL2CPP build ~7 min, then ~1–2 min.
+- Warehouse Android APK: 55.4 MB (55,412,991 bytes) at `client/Builds/Android/DeadDrop.apk`. The final art build launched and accepted touch practice movement on the Android 15 emulator. Real-device performance remains unmeasured.
+- Warehouse WebGL build: 22.8 MB of compressed player files, 225 s for the final build. Entry: `client/Builds/WebGL/index.html`. Serve it over HTTP, for example `python3 -m http.server 8789 --bind 127.0.0.1 --directory client/Builds` and open `http://127.0.0.1:8789/WebGL/`. Chrome rendered the Warehouse and entered practice. Browser-wallet multiplayer remains unverified.
 
 ## Gotchas learned the hard way
 
@@ -129,7 +134,9 @@ unity command console status --project-path client          # compile / console 
 - Real Seeker / Android phone check needed (the emulator can't do Seed Vault). The app needs its own MWA identity URI + Digital Asset Links before the Seeker build (sample shows "Verification failed").
 - The session key lives in memory only; closing the app mid-raid needs a re-approval.
 - iOS possible (Xcode 26.2 installed), but R2 scope. Not started.
-- Art: original Warehouse blockout uses URP materials, a warm directional light, cool fog, and amber and teal markers. Operator mesh and gait are procedural placeholders. Asset sources are tracked in `client/ASSET_LICENSES.md`.
+- Art: the Warehouse uses URP lighting, original gantries and markings, and two 1K CC0 concrete textures. The operator mesh and gait are procedural placeholders. Asset sources are tracked in `client/ASSET_LICENSES.md`.
+- The pinned SDK requires WebGL to be the active Unity target when building WebGL. The SDK then imports the wallet UI prefabs and xNFT template automatically. Those generated copies are gitignored.
+- The current prototype starts a new session from the title screen. A raid results flow and requeue are still due.
 
 ## Setup already done on this Mac
 

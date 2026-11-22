@@ -706,6 +706,8 @@ MonoBehaviour:
   source: {fileID: 4900000, guid: d4f6ef2af53fe4cc391b00a6de7d06ed, type: 3}
   surface: {fileID: 2100000, guid: ec1a26ad34716436abf7ed5fe4348f99, type: 2}
   signal: {fileID: 2100000, guid: 343c60434d60344e8993bf441b84f68e, type: 2}
+  floorTexture: {fileID: 2800000, guid: 2f01f05a0ac144290a9ee0189a806add, type: 3}
+  wallTexture: {fileID: 2800000, guid: 98dfdd2f52a49421c87130e2a61c8b51, type: 3}
 --- !u!4 &1973851888
 Transform:
   m_ObjectHideFlags: 0

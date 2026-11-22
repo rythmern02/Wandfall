@@ -90,3 +90,10 @@ no Unity paid services are used. Packages added: Solana SDK, Cinemachine 3.1.7; 
 - **Performance target unchanged**: 60 fps on a mid-range Android (URP mobile quality tier), APK under 120 MB.
 - Unity project recreated from the URP **3D** template (was URP 2D).
 - Third-person makes the minimap and audio carry more information: the Collector's heartbeat, its direction marker and the storm edge on the minimap matter more.
+
+
+### D13. Unity Free Play movement slice (22 Nov)
+- The Warehouse maps chain centimetres `(x, y)` to Unity metres `(x / 100, 0, -y / 100)`. Camera collision uses the scene meshes. Movement prediction mirrors the Rust ground-plane slide and reads the move speeds and cadence from the live Raid rules.
+- The pinned SDK's NativeWebSocket transport carries `accountSubscribe` for the Raid and each PlayerState on the authenticated Private ER. One HTTP snapshot after each subscription acknowledgement covers data already present at connection time. The account feed drives live state and confirmed input counters.
+- The client discovers a Free Play lobby and sends the bundled join and V2 session transaction through the wallet adapter. The keeper owns lock, delegation, private VRF, crank, and settlement. The Editor has no SDK wallet adapter for its desktop platform, so raid #8 used a temporary Editor test signer and the normal Android wallet path.
+- Unity must switch to WebGL before building WebGL. Building from an Android-active Editor reported an unresolved `UnityEngine.WebGLInput` reference in the pinned SDK. Target switching activates that API and the SDK's WebGL asset exporters. The SDK stays pinned.

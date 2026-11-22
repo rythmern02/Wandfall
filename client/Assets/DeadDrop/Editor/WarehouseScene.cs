@@ -39,7 +39,9 @@ namespace DeadDrop.EditorTools
         {
             var map = new GameObject("Warehouse").AddComponent<WarehouseMap>();
             map.Configure(AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "warehouse.json"),
-                MaterialAsset("Warehouse Surface", false), MaterialAsset("Warehouse Signal", true));
+                MaterialAsset("Warehouse Surface", false), MaterialAsset("Warehouse Signal", true),
+                AssetDatabase.LoadAssetAtPath<Texture2D>(Data + "Textures/concrete_floor_worn_001_diff_1k.jpg"),
+                AssetDatabase.LoadAssetAtPath<Texture2D>(Data + "Textures/concrete_diff_1k.jpg"));
 
             var camera = new GameObject("Main Camera").AddComponent<Camera>();
             camera.tag = "MainCamera";

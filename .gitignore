@@ -47,3 +47,11 @@ client/.idea/
 client/Assets/Samples/
 client/Assets/Samples.meta
 client/.utmp/
+
+# Copied automatically by the pinned Solana Unity SDK on WebGL import
+client/Assets/Resources.meta
+client/Assets/Resources/SolanaUnitySDK/
+client/Assets/Resources/SolanaUnitySDK.meta
+client/Assets/WebGLTemplates.meta
+client/Assets/WebGLTemplates/xNFT/
+client/Assets/WebGLTemplates/xNFT.meta
