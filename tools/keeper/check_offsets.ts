@@ -15,6 +15,8 @@ import { DeadDrop, loadKeypair, pdas } from "../sdk";
   ok("state", d[49], r.state);
   ok("tick_ms", d.readUInt16LE(83 + 8), r.rules.tickMs);
   ok("exits_open_tick", d.readUInt16LE(83 + 21), r.rules.exitsOpenTick);
+  ok("storm_warn_ticks", d.readUInt16LE(83 + 17), r.rules.stormWarnTicks);
+  ok("collector_lock_ticks", d[83 + 92], r.rules.collectorLockTicks);
   ok("walk_cm_s", d.readUInt16LE(83 + 28), r.rules.walkCmS);
   ok("sprint_cm_s", d.readUInt16LE(83 + 30), r.rules.sprintCmS);
   ok("raid_end_tick", d.readUInt16LE(83 + 23), r.rules.raidEndTick);
@@ -41,6 +43,15 @@ import { DeadDrop, loadKeypair, pdas } from "../sdk";
   }
   ok("player_count", d[227], r.playerCount);
   ok("tick", d.readUInt32LE(664), r.tick);
+  for (const [index, field] of ["cx", "cy", "r", "ncx", "ncy", "nr"].entries())
+    ok(`storm.${field}`, d.readInt32LE(676 + index * 4), r.storm[field]);
+  ok("storm.shrinks", d[700], r.storm.shrinks);
+  ok("storm.next_shrink_tick", d.readUInt32LE(701), r.storm.nextShrinkTick);
+  ok("collector.state", d[705], r.collector.state);
+  ok("collector.x", d.readInt32LE(706), r.collector.x);
+  ok("collector.y", d.readInt32LE(710), r.collector.y);
+  ok("collector.target", d[714], r.collector.target);
+  ok("collector.lock_start", d.readUInt32LE(719), r.collector.lockStart);
   ok("loot_ready", d[518], r.lootReady ? 1 : 0);
   const owner = r.players[0];
   const p = (await dd.base.getAccountInfo(pdas.player(raid, owner)))!.data;

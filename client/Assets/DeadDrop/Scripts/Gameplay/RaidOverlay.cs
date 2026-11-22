@@ -17,12 +17,16 @@ namespace DeadDrop.Gameplay
         readonly UnityEngine.UI.Button interactButton;
         readonly UnityEngine.UI.Image progress;
         readonly GameObject raidReadout;
+        readonly RaidMinimap minimap;
+        readonly Texture2D terrain;
+        readonly UnityEngine.UI.Text route, warning;
+        readonly UnityEngine.UI.Image leftDanger, rightDanger;
         readonly UnityEngine.UI.Button play, practice, wardButton;
         readonly UnityEngine.UI.Button[] spells = new UnityEngine.UI.Button[SpellCatalog.OffensiveCount];
         readonly UnityEngine.UI.Text[] spellKeys = new UnityEngine.UI.Text[SpellCatalog.OffensiveCount];
         readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        public RaidOverlay(Transform parent, Action join, Action preview, Action cast, Action ward,
+        public RaidOverlay(Transform parent, WarehouseMap map, Action join, Action preview, Action cast, Action ward,
             Action<int> selectSpell, Action interact)
         {
             var canvasObject = new GameObject("Raid overlay", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler),
@@ -57,6 +61,10 @@ namespace DeadDrop.Gameplay
                 new Color32(43, 65, 68, 255), White, preview);
 
             hud = Rect(canvas, "Movement HUD", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            leftDanger = Panel(hud, "Left danger edge", Vector2.zero, new Vector2(0, 1),
+                new Vector2(0, 0), new Vector2(10, 0), Color.clear).GetComponent<UnityEngine.UI.Image>();
+            rightDanger = Panel(hud, "Right danger edge", new Vector2(1, 0), Vector2.one,
+                new Vector2(-10, 0), new Vector2(0, 0), Color.clear).GetComponent<UnityEngine.UI.Image>();
             var centre = Vector2.one * .5f;
             Panel(hud, "Reticle horizontal", centre, centre, new Vector2(-7, 1), new Vector2(7, -1), White);
             Panel(hud, "Reticle vertical", centre, centre, new Vector2(-1, 7), new Vector2(1, -7), White);
@@ -87,6 +95,24 @@ namespace DeadDrop.Gameplay
             var topRight = Vector2.one;
             bag = Label(Panel(readout, "Private bag", topRight, topRight, new Vector2(-420, 0), new Vector2(0, -40), Ink),
                 "", 15, White, TextAnchor.MiddleCenter);
+            var mapPanel = Panel(readout, "Raid minimap", top, top, new Vector2(0, -50), new Vector2(190, -268), Ink);
+            var mapFrame = Rect(mapPanel, "Map crop", top, top, new Vector2(8, -8), new Vector2(182, -182));
+            mapFrame.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+            terrain = map.CreateMinimap();
+            var background = Rect(mapFrame, "Walkable terrain", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero)
+                .gameObject.AddComponent<UnityEngine.UI.RawImage>();
+            background.texture = terrain;
+            background.raycastTarget = false;
+            minimap = Rect(mapFrame, "Raid markers", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero)
+                .gameObject.AddComponent<RaidMinimap>();
+            minimap.raycastTarget = false;
+            route = LabelAt(mapPanel, "", 13, new Color32(120, 239, 203, 255), 8, -185, 174, 24);
+            route.alignment = TextAnchor.MiddleCenter;
+            var topCentre = new Vector2(.5f, 1);
+            var warningPanel = Panel(readout, "Raid warning", topCentre, topCentre, new Vector2(-182, -54), new Vector2(182, -97), Ink);
+            warning = Label(warningPanel, "", 16, White, TextAnchor.MiddleCenter);
+            warning.fontStyle = FontStyle.Bold;
+            warningPanel.gameObject.SetActive(false);
             raidReadout.SetActive(false);
             var bottom = new Vector2(.5f, 0);
             for (int i = 0; i < spells.Length; i++)
@@ -119,10 +145,29 @@ namespace DeadDrop.Gameplay
         public void SetRaidReadout(bool visible)
         {
             raidReadout.SetActive(visible);
+            if (!visible) SetWarning(null, false, 0);
             if (controls != null)
                 controls.text = "WASD MOVE   /   SHIFT SPRINT   /   LMB CAST   /   1–3 SELECT   /   " +
                     (visible ? "E INTERACT   /   R RECHARGE" : "Q WARD");
         }
+
+        public void ShowRoute(WarehouseMap map, byte[] state, in RaidHazards hazard, Vector2Int position, float yaw)
+        {
+            minimap.Show(map, state, hazard, position, yaw);
+            string value = hazard.ExitsOpen ? "EXTRACTION OPEN" : $"EXITS OPEN IN {hazard.SecondsUntil((uint)hazard.ExitsOpenTick)}s";
+            if (route.text != value) route.text = value;
+        }
+
+        public void SetWarning(string message, bool danger, float edge)
+        {
+            Color tint = danger ? new Color32(255, 125, 110, 255) : Accent;
+            warning.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(message));
+            if (warning.text != message) warning.text = message;
+            warning.color = tint;
+            leftDanger.color = rightDanger.color = new Color(1f, .16f, .12f, edge);
+        }
+
+        public void Release() => UnityEngine.Object.Destroy(terrain);
 
         public void SetVitals(int health, int armour, int seconds)
         {

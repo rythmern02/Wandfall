@@ -20,6 +20,7 @@ namespace DeadDrop.Gameplay
         readonly Dictionary<(int x, int z, Material material), Surface> batches = new();
         readonly Material loam, bark, heartwood, moss, fern, tips, canopy, canopyLight, distant,
             stone, bronze, amber, spirit, vine, haze, firefly;
+        readonly Material collectorCloth, collectorBone;
 
         sealed class Surface
         {
@@ -73,6 +74,8 @@ namespace DeadDrop.Gameplay
             bronze = Tint(lit, "Ritual bronze", 0xae7e52, .59f);
             amber = Tint(glow, "Lantern flame", 0xffae59, .34f, twoSided: true, emission: 3.0f);
             spirit = Tint(glow, "Moonroot light", 0x6cfff0, .48f, twoSided: true, emission: 2.3f);
+            collectorCloth = Tint(lit, "Collector veil", 0x38404a, .19f, twoSided: true);
+            collectorBone = Tint(lit, "Weathered Collector mask", 0xa8b5aa, .36f);
             haze = new Material(atmosphere) { name = "Cold ground haze" };
             haze.SetColor("_BaseColor", new Color32(103, 147, 153, 255));
             haze.SetFloat("_Density", .32f);
@@ -403,6 +406,57 @@ namespace DeadDrop.Gameplay
             }
             Render(keystones, stone, "Extraction keystones", marker);
             return marker.gameObject;
+        }
+
+        public Transform Collector(Transform parent)
+        {
+            var figure = Group(parent, "Collector", Vector3.zero);
+            var body = new Surface();
+            Organic(body, new Vector3(0, 1.63f, 0), new Vector3(.52f, .68f, .28f), 12, 6);
+            for (int strip = 0; strip < 9; strip++)
+            {
+                float angle = strip * Mathf.PI * 2 / 9;
+                var radial = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                var tangent = Vector3.Cross(radial, Vector3.up);
+                float hem = .16f + (strip % 3) * .16f;
+                int corner = body.Points.Count;
+                body.Vertex(Vector3.up * 1.85f + radial * .34f - tangent * .18f, Vector2.zero);
+                body.Vertex(Vector3.up * 1.85f + radial * .34f + tangent * .18f, Vector2.right);
+                body.Vertex(Vector3.up * .87f + radial * .44f + tangent * .27f, Vector2.one);
+                body.Vertex(Vector3.up * .82f + radial * .49f - tangent * .25f, Vector2.up);
+                body.Vertex(Vector3.up * hem + radial * .69f - tangent * .13f, Vector2.one);
+                body.Quad(corner, corner + 1, corner + 2, corner + 3);
+                body.Face(corner + 3, corner + 2, corner + 4);
+            }
+            Render(body, collectorCloth, "Torn mantle", figure);
+
+            var mask = new Surface();
+            Organic(mask, new Vector3(0, 2.37f, .09f), new Vector3(.30f, .36f, .25f), 10, 5);
+            Tube(mask, new[] { new Vector3(0, 2.39f, .26f), new Vector3(0, 2.22f, .40f),
+                new Vector3(0, 2.02f, .34f) }, new[] { .15f, .11f, .03f }, 8, .04f);
+            var lantern = new Surface();
+            Organic(lantern, new Vector3(0, 1.57f, .29f), new Vector3(.095f, .15f, .064f), 8, 4);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 P(float x, float y, float z) => new(side * x, y, z);
+                Tube(mask, new[] { P(.22f, 2.48f, .04f), P(.37f, 2.80f, -.04f),
+                    P(.59f, 3.03f, -.08f), P(.67f, 3.38f, -.07f) }, new[] { .122f, .093f, .053f, .009f }, 8, .18f);
+                Tube(mask, new[] { P(.44f, 2.91f, -.07f), P(.40f, 3.19f, -.16f), P(.48f, 3.32f, -.18f) },
+                    new[] { .064f, .038f, .009f }, 7, .12f);
+                Tube(mask, new[] { P(.37f, 1.99f, .03f), P(.69f, 1.62f, .03f),
+                    P(.78f, 1.17f, .12f), P(.61f, .88f, .31f) }, new[] { .145f, .103f, .087f, .059f }, 8, .15f);
+                for (int finger = 0; finger < 3; finger++)
+                {
+                    float x = .54f + finger * .066f;
+                    Tube(mask, new[] { P(x, .94f, .28f), P(x + .04f, .74f, .35f), P(x - .02f, .62f, .43f) },
+                        new[] { .046f, .024f, .007f }, 6, .12f);
+                }
+                Organic(lantern, P(.135f, 2.40f, .318f), new Vector3(.085f, .036f, .033f), 8, 4);
+            }
+            Render(mask, collectorBone, "Antlers, mask and claws", figure);
+            Render(lantern, amber, "Lantern heart and eyes", figure);
+            figure.gameObject.SetActive(false);
+            return figure;
         }
 
         void Lantern(Vector3 point, float height, bool major)

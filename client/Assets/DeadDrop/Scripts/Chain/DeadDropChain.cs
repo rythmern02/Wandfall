@@ -48,9 +48,11 @@ namespace DeadDrop.Chain
         public const int RaidMode = 48, RaidRules = 83, RaidPointsMode = 531, RaidCrateCount = 532;
         public const int RaidCrates = 533, RaidExits = 653, RaidDoors = 741;
         public const int RuleTickMs = 8, RuleExitsOpenTick = 21, RuleWalkSpeed = 28, RuleSprintSpeed = 30;
+        public const int RuleStormWarnTicks = 17, RuleCollectorLockTicks = 92;
         public const int RuleRaidEndTick = 23, RuleCrateOpenTicks = 33, RuleExtractTicks = 34;
         public const int RuleInteractCm = 35, RuleExitRadiusCm = 37;
         public const int RaidPouches = 765, PouchPositionSize = 9, RaidExtractedMask = 910;
+        public const int RaidStorm = 676, RaidCollector = 705;
         public const int MaxPlayers = 8, MaxCrates = 10;
         public const int RuleWeaponStats = 47, WeaponStatsSize = 9;
         public const int PlayerAimX = 83, PlayerAimY = 85, PlayerWeapons = 89, PlayerActive = 91, PlayerAmmo = 92;

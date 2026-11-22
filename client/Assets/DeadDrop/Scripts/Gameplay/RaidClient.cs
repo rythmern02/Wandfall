@@ -24,6 +24,7 @@ namespace DeadDrop.Gameplay
 
         static readonly float[] PracticeRanges = { 12, 6, 18 };
         static readonly float[] PracticeCooldowns = { .35f, 1f, .15f };
+        const double InteractionAckSeconds = 6;
         int practiceSpell, visibleLoadout = -1, visibleSpell = -1;
         int interactionSlot = -1;
         bool extracting, finishing, extracted;
@@ -39,6 +40,8 @@ namespace DeadDrop.Gameplay
         RaidOverlay overlay;
         Actor local;
         SpellEffects spellEffects;
+        RaidHazardEffects hazardEffects;
+        RaidHazards hazards;
         byte[] raidState, casterState;
         double nextCast, nextFocus, wardUntil;
         bool wardUsed;
@@ -193,8 +196,9 @@ namespace DeadDrop.Gameplay
         void Start()
         {
             Application.targetFrameRate = 60;
-            overlay = new RaidOverlay(transform, JoinRaid, StartPreview, Cast, CastWard, SelectSpell, Interact);
+            overlay = new RaidOverlay(transform, map, JoinRaid, StartPreview, Cast, CastWard, SelectSpell, Interact);
             spellEffects = new SpellEffects(transform, spellLight, spellSounds);
+            hazardEffects = new RaidHazardEffects(transform, map, spellLight);
             local = new Actor(operatorModel, operatorController, transform, true);
             position = map.PreviewSpawn;
             PlaceLocal(position, true);
@@ -262,6 +266,7 @@ namespace DeadDrop.Gameplay
                 live = false;
                 alive = false;
                 overlay.SetPlaying(false);
+                hazardEffects.Hide();
                 overlay.SetBusy(true);
                 bool escaped = extracted || (casterState != null && state.Length > Layout.RaidExtractedMask &&
                     (state[Layout.RaidExtractedMask] & (1 << casterState[Layout.PlayerIndex])) != 0);
@@ -270,6 +275,7 @@ namespace DeadDrop.Gameplay
                 return;
             }
             raidState = state;
+            hazards = new RaidHazards(state);
             map.SetRaidObjects(state);
             if (!live)
             {
@@ -431,6 +437,7 @@ namespace DeadDrop.Gameplay
 
             if (live)
             {
+                UpdateHazards(now, dt, ready);
                 if (pending.RemoveAll(frame => now - frame.SentAt > 1) > 0) Reconcile();
                 foreach (var remote in remotes.Values) remote.Interpolate(now);
                 if (alive) overlay.SetStatus(ready ? "PRIVATE ROLLUP  /  LIVE" : "PRIVATE ROLLUP  /  RECONNECTING");
@@ -438,6 +445,47 @@ namespace DeadDrop.Gameplay
             correction *= Mathf.Exp(-dt * 14);
             PlaceLocal(map.Slide(position, Round(partial)), false);
             overlay.SetStick(touchMovement, Stick);
+        }
+
+        void UpdateHazards(double now, float dt, bool connected)
+        {
+            hazardEffects.ShowRaid(raidState, hazards, now);
+            bool targeted = alive && casterState != null && hazards.Awake && hazards.Target == casterState[Layout.PlayerIndex];
+            float proximity = hazardEffects.ShowCollector(hazards, position, yaw, targeted, connected, now, dt);
+            if (casterState == null) return;
+            overlay.ShowRoute(map, raidState, hazards, position, yaw);
+            if (!connected)
+            {
+                overlay.SetWarning(null, false, 0);
+                return;
+            }
+
+            if (targeted && (hazards.Phase is CollectorPhase.LockOn or CollectorPhase.Lunge))
+            {
+                string direction = CollectorDirection();
+                bool lunging = hazards.Phase == CollectorPhase.Lunge;
+                int seconds = hazards.SecondsUntil(hazards.LockStart + (uint)hazards.LockTicks);
+                overlay.SetWarning(lunging ? $"COLLECTOR LUNGE  /  {direction}"
+                    : $"COLLECTOR LOCK  /  {direction}  /  {seconds}s", true, .85f);
+            }
+            else if (hazards.Outside(serverPosition))
+                overlay.SetWarning("OUTSIDE THE STORM CIRCLE", true, .28f);
+            else if (targeted && hazards.Phase == CollectorPhase.Hunt)
+                overlay.SetWarning($"COLLECTOR HUNTING YOU  /  {CollectorDirection()}", true, .36f + .2f * proximity);
+            else if (hazards.ShowNext)
+                overlay.SetWarning($"STORM SHIFT IN {hazards.SecondsUntil(hazards.NextShrink)}s", false, 0);
+            else if (proximity > .62f && hazards.Phase != CollectorPhase.Stunned)
+                overlay.SetWarning($"COLLECTOR NEARBY  /  {CollectorDirection()}", false, 0);
+            else overlay.SetWarning(null, false, 0);
+        }
+
+        string CollectorDirection()
+        {
+            Vector3 forward = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            float angle = Vector3.SignedAngle(forward, WarehouseMap.World(hazards.Collector - position), Vector3.up);
+            if (Mathf.Abs(angle) < 45) return "AHEAD";
+            if (Mathf.Abs(angle) > 135) return "BEHIND";
+            return angle < 0 ? "LEFT" : "RIGHT";
         }
 
         void CastWard()
@@ -487,7 +535,7 @@ namespace DeadDrop.Gameplay
             extracting = exit;
             interactionSlot = slot;
             previousChannelTick = Layout.U32(casterState, exit ? Layout.PlayerExtractStart : Layout.PlayerOpenStart);
-            interactionDeadline = Time.realtimeSinceStartupAsDouble + 3;
+            interactionDeadline = Time.realtimeSinceStartupAsDouble + InteractionAckSeconds;
             interactionResult = null;
             finishing = false;
         }
@@ -574,7 +622,7 @@ namespace DeadDrop.Gameplay
             if (started && elapsed >= duration && !finishing && net.TryFinishInteraction(extracting, OverflowPouch()))
             {
                 finishing = true;
-                interactionDeadline = now + 3;
+                interactionDeadline = now + InteractionAckSeconds;
             }
             int seconds = (int)Math.Ceiling(Math.Max(0, duration - elapsed) * tickMs / 1000);
             string phase = extracting ? "EXTRACTING" : "OPENING RELIC";
@@ -774,6 +822,8 @@ namespace DeadDrop.Gameplay
         {
             net?.Dispose();
             spellEffects?.Release();
+            hazardEffects?.Dispose();
+            overlay?.Release();
         }
     }
 }

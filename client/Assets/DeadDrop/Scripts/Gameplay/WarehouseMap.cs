@@ -33,6 +33,26 @@ namespace DeadDrop.Gameplay
         GameObject[] doors, crates, exits;
         MoonrootForest scenery;
         public Vector2Int PreviewSpawn => new(1810, 3260);
+        internal Vector2Int SizeCm => new(plan.width * plan.tileCm, plan.height * plan.tileCm);
+        internal Transform CreateCollector() => scenery.Collector(transform);
+
+        internal Texture2D CreateMinimap()
+        {
+            var texture = new Texture2D(plan.width, plan.height, TextureFormat.RGBA32, false)
+            {
+                name = "Moonroot minimap terrain",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            var pixels = new Color32[plan.width * plan.height];
+            for (int y = 0; y < plan.height; y++)
+            for (int x = 0; x < plan.width; x++)
+                pixels[(plan.height - 1 - y) * plan.width + x] = plan.rows[y][x] == '#'
+                    ? new Color32(62, 91, 94, 255) : new Color32(23, 40, 45, 255);
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
 
         public void Configure(TextAsset data, Material lit, Material emissive, Material mist, Texture2D ground, Texture2D bark, Texture2D barkNormal)
         {
