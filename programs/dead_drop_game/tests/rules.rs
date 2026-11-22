@@ -298,11 +298,18 @@ fn collector_catch_kills_and_bag_stays() {
     w.bags[0].items[0] = Item { kind: ItemKind::Loot as u8, tier: 3, value: 400 };
     let c = w.raid.collector;
     place(&mut w, 0, c.x + 50, c.y);
+    place(&mut w, 1, 6000, 6000);
+    // Waking right next to the target never kills without the 2 s warning.
     w.tick();
+    assert_eq!(w.players[0].status, Status::Alive as u8, "no instant kill at wake");
+    for _ in 0..10 { w.tick(); assert_eq!(w.players[0].status, Status::Alive as u8); }
+    assert_eq!(w.raid.collector.state, CState::LockOn as u8, "warning first");
+    // Standing still through the warning: the lunge catches you.
+    for _ in 0..60 { if w.players[0].status != Status::Alive as u8 { break; } w.tick(); }
     assert_eq!(w.players[0].status, Status::Dead as u8);
     assert_eq!(w.players[0].death_cause, Cause::Collector as u8);
+    assert!(w.raid.tick >= 1200 + 40, "only after the 2 s lock-on (tick {})", w.raid.tick);
     assert_eq!(w.bags[0].value(), 400, "the bag drops where you fell");
-    // Someone else can loot it.
     let (dx, dy) = (w.players[0].x, w.players[0].y);
     place(&mut w, 1, dx, dy);
     w.pickup_body(1, 0).unwrap();

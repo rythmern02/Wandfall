@@ -704,10 +704,16 @@ fn collector_step(raid: &mut Raid, players: &mut [&mut PlayerState], bag_values:
             if dist(nx, ny, ex, ey) < (r.exit_radius_cm as u64 + 100) { nx = c.x; ny = c.y; }
         }
     }
+    // During the warning it closes in but doesn't step onto the target.
+    if c.target != NONE && state == CState::LockOn as u8 {
+        let p = &players[c.target as usize];
+        if dist(nx, ny, p.x, p.y) < r.collector_catch_cm as u64 + 50 { nx = c.x; ny = c.y; }
+    }
     raid.collector.x = nx;
     raid.collector.y = ny;
-    // Catch: touching the target (1 m) = out instantly.
-    if c.target != NONE {
+    // Catch: touching the target (1 m) = out instantly, but only once the 2 s lock-on warning has
+    // run out (Lunge). Waking next to someone, or brushing past in Hunt, never kills without warning.
+    if c.target != NONE && raid.collector.state == CState::Lunge as u8 {
         let p = &mut players[c.target as usize];
         if p.status == Status::Alive as u8 && dist(nx, ny, p.x, p.y) <= r.collector_catch_cm as u64 {
             kill(p, Cause::Collector, t);

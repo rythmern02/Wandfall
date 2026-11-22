@@ -41,7 +41,7 @@ declare_id!("EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi");
 const PROGRAM_IDENTITY: Pubkey = program_identity_pubkey(&crate::ID);
 pub const VERSION: u16 = 1;
 
-fn perm_rent() -> u64 { ephemeral_rollups_sdk::ephemeral_accounts::rent(EphemeralPermission::size_of(1) as u32) }
+fn perm_rent() -> u64 { ephemeral_rollups_sdk::ephemeral_accounts::rent(EphemeralPermission::size_of(2) as u32) }
 
 fn fund_rent<'info>(from: &Signer<'info>, to: &AccountInfo<'info>, sys: &Program<'info, System>) -> Result<()> {
     anchor_lang::system_program::transfer(
@@ -134,7 +134,7 @@ pub mod dead_drop_game {
     /// Joins a lobby: creates PlayerState, Bag and two Pouches, pays the entry into escrow.
     /// The client puts this in the same transaction as the session-key creation, so a raid
     /// needs exactly one wallet approval.
-    pub fn join_raid(ctx: Context<JoinRaid>, is_bot: bool) -> Result<()> {
+    pub fn join_raid(ctx: Context<JoinRaid>, is_bot: bool, session: Pubkey) -> Result<()> {
         require!(!ctx.accounts.config.paused, GameError::Paused);
         let raid = &mut ctx.accounts.raid;
         require!(raid.state == RaidState::Lobby as u8, GameError::BadState);
@@ -153,6 +153,7 @@ pub mod dead_drop_game {
         p.owner = owner;
         p.index = NONE;
         p.is_bot = is_bot;
+        p.session = session;
         p.bump = ctx.bumps.player;
         let b = &mut ctx.accounts.bag;
         b.raid = raid_key; b.owner = owner; b.bump = ctx.bumps.bag;
@@ -341,7 +342,11 @@ pub mod dead_drop_game {
             Ok(())
         };
         let flags = TX_LOGS_FLAG | TX_MESSAGE_FLAG | TX_BALANCES_FLAG;
-        mk(a.bag.to_account_info(), a.bag_permission.to_account_info(), vec![Member { flags, pubkey: owner }], &[BAG_SEED, rk.as_ref(), owner.as_ref(), &[a.bag.bump]])?;
+        mk(a.bag.to_account_info(), a.bag_permission.to_account_info(), {
+            let mut m = vec![Member { flags, pubkey: owner }];
+            if a.player.session != Pubkey::default() && a.player.session != owner { m.push(Member { flags, pubkey: a.player.session }); }
+            m
+        }, &[BAG_SEED, rk.as_ref(), owner.as_ref(), &[a.bag.bump]])?;
         mk(a.pouch0.to_account_info(), a.pouch0_permission.to_account_info(), vec![], &[POUCH_SEED, rk.as_ref(), owner.as_ref(), &[0], &[a.pouch0.bump]])?;
         mk(a.pouch1.to_account_info(), a.pouch1_permission.to_account_info(), vec![], &[POUCH_SEED, rk.as_ref(), owner.as_ref(), &[1], &[a.pouch1.bump]])?;
         let i = ctx.accounts.raid.players[..ctx.accounts.raid.player_count as usize].iter().position(|k| *k == owner).ok_or(GameError::AccountMismatch)?;

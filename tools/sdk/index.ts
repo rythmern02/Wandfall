@@ -190,7 +190,7 @@ export class DeadDrop {
   }
 
   /** The player's ONE wallet approval: session key + join, in one transaction. */
-  async joinIxs(raid: PublicKey, owner: PublicKey, session: Keypair | null, isBot = false, validForS = 6 * 60): Promise<TransactionInstruction[]> {
+  async joinIxs(raid: PublicKey, owner: PublicKey, session: Keypair | null, isBot = false, validForS = 6 * 60, fee = 0n): Promise<TransactionInstruction[]> {
     const ixs: TransactionInstruction[] = [];
     if (session) {
       const stm = new SessionTokenManager({ publicKey: owner } as any, this.base);
@@ -200,7 +200,9 @@ export class DeadDrop {
     ixs.push(await this.game.methods.joinRaid(isBot).accountsPartial({
       owner, raid, config: pdas.config(), player: pdas.player(raid, owner), bag: pdas.bag(raid, owner),
       pouch0: pdas.pouch(raid, owner, 0), pouch1: pdas.pouch(raid, owner, 1),
-      vaultAuthority: null, vaultState: null, pot: null, ownerAta: null, vaultTokens: null, tokenProgram: null, vaultProgram: null,
+      ...(fee > 0n
+        ? { vaultAuthority: pdas.vaultAuthority(), vaultState: pdas.vaultState(), pot: pdas.pot(raid), ownerAta: getAssociatedTokenAddressSync(pdas.mint(), owner), vaultTokens: pdas.vaultTokens(), tokenProgram: TOKEN_PROGRAM_ID, vaultProgram: VAULT_ID }
+        : { vaultAuthority: null, vaultState: null, pot: null, ownerAta: null, vaultTokens: null, tokenProgram: null, vaultProgram: null }),
     }).instruction());
     return ixs;
   }
@@ -210,10 +212,16 @@ export class DeadDrop {
       new PublicKey("KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5"))[0];
   }
 
-  async join(raid: PublicKey, owner: Keypair, opts: { bot?: boolean; session?: boolean } = {}) {
+  async join(raid: PublicKey, owner: Keypair, opts: { bot?: boolean; session?: boolean; fee?: bigint } = {}) {
     const session = opts.session === false ? null : Keypair.generate();
     const signers = session ? [owner, session] : [owner];
-    await this.sendBase(await this.joinIxs(raid, owner.publicKey, session, !!opts.bot), signers, "join_raid");
+    if (opts.fee) {
+      // Devnet test tokens for the entry fee (separate step; a real player already holds tokens).
+      const ata = getAssociatedTokenAddressSync(pdas.mint(), owner.publicKey);
+      const bal = await this.base.getTokenAccountBalance(ata).then((b) => BigInt(b.value.amount)).catch(() => 0n);
+      if (bal < opts.fee) await this.sendBase([await this.faucetIx(owner.publicKey)], [owner], "faucet");
+    }
+    await this.sendBase(await this.joinIxs(raid, owner.publicKey, session, !!opts.bot, 6 * 60, opts.fee ?? 0n), signers, "join_raid");
     return session;
   }
 
@@ -276,8 +284,8 @@ export class DeadDrop {
   }
 
   /** Everything from lock to drop. */
-  async lockToLive(raid: PublicKey) {
-    await this.lock(raid);
+  async lockToLive(raid: PublicKey, level = 0) {
+    await this.lock(raid, level);
     this.log("locked (public VRF arrived)");
     const owners = await this.delegate(raid);
     this.log("delegated to Private ER", TEE_VALIDATOR.toBase58());

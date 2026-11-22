@@ -409,6 +409,8 @@ pub struct PlayerState {
     pub heal_until: u32,
     pub blinded_until: u32,
     pub dropped_tick: u32,
+    /// Session key registered at join: also allowed to read the private bag (no second wallet prompt).
+    pub session: Pubkey,
     /// Public: "carries something" icon. Never the value.
     pub bag_nonempty: bool,
     pub hist: [PosSample; HIST],

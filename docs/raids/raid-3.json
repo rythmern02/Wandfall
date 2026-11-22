@@ -1,0 +1,76 @@
+{
+  "raidId": "3",
+  "raid": "4jt6nFkULXgNSTgXd6JcsCsLkwkhhh25kfHxAZN8TpuG",
+  "tee": "https://devnet-tee.magicblock.app",
+  "walletApprovalsPerHuman": 1,
+  "timings": {
+    "created": 1.4,
+    "joined": 3.4,
+    "live": 13.7,
+    "ended": 93,
+    "undelegated": 96.5,
+    "settled": 99.7
+  },
+  "measuredTickHz": 20.1,
+  "endTick": 1588,
+  "poolTotal": "400000000",
+  "paid": "0",
+  "rolledOver": "400000000",
+  "players": [
+    {
+      "owner": "HaSr5PVgQGKN2M5Rb1NNPSE9Rmu71CzBtZvfD67jFGY8",
+      "bot": false,
+      "status": "dead",
+      "cause": 3,
+      "crates": 2,
+      "kills": 0,
+      "tokenBalance": "0",
+      "txSent": 607,
+      "txFailed": 2,
+      "actions": {
+        "input": 600,
+        "start_open": 3,
+        "finish_open": 2,
+        "toggle_door": 2
+      }
+    },
+    {
+      "owner": "4T37mMy76AmDweuEFt5Y3QGTnMoEhVcGntEUNW6BAo1t",
+      "bot": false,
+      "status": "dead",
+      "cause": 3,
+      "crates": 1,
+      "kills": 0,
+      "tokenBalance": "0",
+      "txSent": 752,
+      "txFailed": 0,
+      "actions": {
+        "input": 748,
+        "toggle_door": 2,
+        "start_open": 1,
+        "finish_open": 1
+      }
+    }
+  ],
+  "kills": [
+    {
+      "tick": 1330,
+      "killer": 255,
+      "victim": 0,
+      "cause": 3,
+      "weapon": 255,
+      "bagDropped": true
+    },
+    {
+      "tick": 1588,
+      "killer": 255,
+      "victim": 1,
+      "cause": 3,
+      "weapon": 255,
+      "bagDropped": true
+    }
+  ],
+  "collectorPathSamples": 39,
+  "crateCount": 3,
+  "cratesOpened": 3
+}
