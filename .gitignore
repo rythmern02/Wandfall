@@ -46,3 +46,4 @@ client/.vscode/
 client/.idea/
 client/Assets/Samples/
 client/Assets/Samples.meta
+client/.utmp/
