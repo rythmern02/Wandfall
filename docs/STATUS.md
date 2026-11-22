@@ -6,7 +6,7 @@
 
 | Phase | State |
 |---|---|
-| 0. Risk spikes | ✅ Spikes 1, 2, 3, 6 passed on devnet. Spike 5 passed onchain. Spike 4 **passed in the Android emulator** (MWA connect + sign); real-device check pending |
+| 0. Risk spikes | ✅ All 6 passed (4 and 5 in the Android emulator: MWA connect + sign, then 1 approval → 50/50 session-signed inputs). Real Seeker/phone check pending |
 | 1. Programs | ✅ Done. Both programs on devnet; 6 full raids run end to end |
 | 2. Unity client | 🟡 Started. Unity project recreated as **URP 3D**, third-person, stylised semi-realistic (D12) |
 | 3. Game feel | ⏳ Not started |
@@ -17,7 +17,7 @@
 
 1. ~~Pick the 3D camera~~: **third-person like Free Fire**, stylised semi-realistic art. ✅ `client/` recreated from URP 3D (blank) with the Solana SDK, Cinemachine and the setup script.
 2. ✅ **Spike 4 in the emulator**: MWA connect + sign verified (see `docs/spikes.md` §4). Still to do: one check on a real Android phone / Seeker.
-3. **Spike 5 in Unity**: session key from the Solana Unity SDK (`SessionWallet`), one approval, then inputs without popups.
+3. ✅ **Spike 5 in Unity**: 1 wallet approval → 50/50 session-signed inputs on the Private ER (`docs/spikes.md` §5).
 4. **Phase 2**: generated 3D Warehouse from `warehouse.json`. RaidNet (inputs to the Private ER, account subscriptions). Own-player prediction, others 100 ms behind, reconcile past 0.3 m. Two clients moving on one map.
 
 ## What exists and where
@@ -70,6 +70,7 @@ unity command script eval --code 'DeadDrop.EditorTools.DeadDropBuild.BuildAndroi
 - VRF inside the private rollup: callback in 349 ms.
 - One wallet approval per raid. Raid end → payout: 7–11 s.
 - Android APK (SDK wallet sample): 55 MB.
+- Unity on emulator: 1 wallet approval per raid; session-signed input confirm p50 195 ms / p90 294 ms (polling, not yet subscriptions).
 
 ## Open issues
 

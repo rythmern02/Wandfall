@@ -1,0 +1,5 @@
+{
+    "name": "DeadDrop.Spikes",
+    "references": ["com.solana.unity_sdk", "UniTask", "DeadDrop.Runtime"],
+    "autoReferenced": true
+}

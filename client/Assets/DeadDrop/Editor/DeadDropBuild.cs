@@ -134,6 +134,34 @@ namespace DeadDrop.EditorTools
             return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback;
         }
 
+        public const string Spike5Scene = "Assets/DeadDrop/Spikes/Spike5.unity";
+
+        /// Generates the spike 5 scene from code: Web3 (devnet, Mobile Wallet Adapter) + the spike runner.
+        public static void CreateSpike5Scene()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
+            var cam = new GameObject("Main Camera", typeof(Camera));
+            cam.tag = "MainCamera";
+            cam.GetComponent<Camera>().clearFlags = CameraClearFlags.SolidColor;
+            cam.GetComponent<Camera>().backgroundColor = new Color(0.08f, 0.09f, 0.12f);
+            var web3 = new GameObject("Web3").AddComponent<Solana.Unity.SDK.Web3>();
+            web3.rpcCluster = Solana.Unity.SDK.RpcCluster.DevNet;
+            web3.solanaWalletAdapterOptions ??= new Solana.Unity.SDK.SolanaWalletAdapterOptions();
+            new GameObject("Spike5").AddComponent<DeadDrop.Spikes.Spike5>();
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, Spike5Scene);
+            Debug.Log($"[DeadDrop] {Spike5Scene} created");
+        }
+
+        public static void BuildSpike5Cli()
+        {
+            Setup();
+            CreateSpike5Scene();
+            var output = ArgOutput("Builds/Android/DeadDrop-spike5.apk");
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Spike5Scene }, locationPathName = output, target = BuildTarget.Android, options = BuildOptions.None });
+            Debug.Log($"[DeadDrop] build {report.summary.result}: spike5 -> {output}, {report.summary.totalErrors} errors, {report.summary.totalTime.TotalSeconds:F0}s");
+            if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
         public static void BuildAndroidCli() => Build(BuildTarget.Android, ArgOutput("Builds/Android/DeadDrop.apk"));
         public static void BuildWebGLCli() => Build(BuildTarget.WebGL, ArgOutput("Builds/WebGL"));
     }

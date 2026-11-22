@@ -112,7 +112,17 @@ export class DeadDrop {
     return sig;
   }
   sendBase(ixs: TransactionInstruction[], signers: Keypair[] = [this.payer], label = "base", cu?: number) { return this.send(this.base, ixs, signers, label, cu); }
-  async sendTee(ixs: TransactionInstruction[], signer: Keypair = this.payer, label = "tee", cu?: number) { return this.send(await this.tee(signer), ixs, [signer], label, cu); }
+  /** Sends to the Private ER. Retries "illegally used as writable": right after delegation the rollup can take a
+   *  few seconds to treat newly delegated accounts as writable (MagicBlock: wait ~3 s after delegating). */
+  async sendTee(ixs: TransactionInstruction[], signer: Keypair = this.payer, label = "tee", cu?: number) {
+    for (let attempt = 0; ; attempt++) {
+      try { return await this.send(await this.tee(signer), ixs, [signer], label, cu); }
+      catch (e: any) {
+        if (attempt < 5 && /illegally used as writable|InvalidWritableAccount/.test(String(e.message))) { this.log(`${label}: rollup not ready, retrying`); await sleep(2000); continue; }
+        throw e;
+      }
+    }
+  }
 
   // ---------------------------------------------------------------- reading
 
@@ -249,6 +259,7 @@ export class DeadDrop {
       payer: this.payer.publicKey, config: pdas.config(), raid, raidLog: pdas.log(raid), secret: pdas.secret(raid), validator: TEE_VALIDATOR,
     }).instruction()], [this.payer], "delegate_raid", 400_000);
     await this.waitFor(() => this.fetchRaid(raid), (x: any) => x && !x.delegated && x.state === RaidState.Ready, "raid on the Private ER");
+    await sleep(3000); // MagicBlock: let delegation settle before writing on the rollup
     return owners;
   }
 

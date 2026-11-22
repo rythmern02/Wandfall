@@ -16,7 +16,7 @@ Network baseline from this machine: ICMP ping 66–138 ms (avg 84 ms) to devnet-
 | 2 | Crank tick 10–20 Hz | **Pass**: 20.0 Hz on ER and TEE, perfectly regular 5-slot spacing onchain | No |
 | 3 | Private bags + Collector reads them | **Pass**, but with a different topology than the PRD assumed (see below) | No hashed-bag fallback needed |
 | 4 | Unity Android APK + MWA | **Pass in the Android emulator** (connect + sign verified). Real Seeker check pending | No |
-| 5 | Session keys | **Onchain half pass**: 1 wallet approval, then 50/50 session-signed inputs on TEE. **Unity half not run** (same blocker as #4) | No |
+| 5 | Session keys | **Pass**, onchain and in Unity on the Android emulator: 1 wallet approval, then 50/50 session-signed inputs on the Private ER | No |
 
 ---
 
@@ -163,7 +163,32 @@ Gotcha found: right after upgrading the program on Solana, the TEE kept executin
 for ~2 minutes (first run: all 50 inputs failed with "instruction not found", re-run passed). Deploy
 procedure: upgrade, wait for the rollup to pick it up, and check a `version` field in Config before opening lobbies.
 
-**Unity half (not run):** blocked on spike 4.
+**Unity half: pass in the Android emulator (22 Nov).** `client/Assets/DeadDrop/Spikes/Spike5.cs` +
+`tools/keeper/spike5.ts`, against the real game program on devnet (raid #7):
+
+| Check | Result |
+|---|---|
+| Wallet connect (MWA authorize) | reused from the earlier authorisation (wallets cache it per app) |
+| Wallet approvals for session + join | **1**: one `SIGN TRANSACTION (1 payload)` screen; that transaction creates the V2 session token and joins the lobby |
+| Private ER auth token | signed locally by the session key (no wallet) |
+| Session-signed inputs on the Private ER | **50/50** landed; onchain counter 50, player moved 12.5 m |
+| Confirm time, emulator → Singapore (send + status poll) | p50 195 ms, p90 294 ms. Includes an extra RPC per input to read the tick, and 50 ms status polling; the game client will use account subscriptions instead |
+
+Screenshots: `docs/img/spike5-one-approval.png`, `docs/img/spike5-result.png`.
+
+Problems found and fixed:
+1. **The SDK's `SessionWallet` makes V1 session tokens**; our program uses `SessionTokenV2` (session-keys 3.1.1).
+   We build `create_session_v2` ourselves in C# (`DeadDrop.Chain.Ix.CreateSessionV2`).
+2. **Solana.Unity's `PartialSign` serializes only the signatures present.** A transaction needing 2 signers
+   was sent to the wallet with 1 slot and the cluster rejected it ("failed to sanitize accounts offsets").
+   Fix: fill slot 0 (wallet) with zeros and slot 1 with the session signature before the wallet signs.
+3. **Rollup timing race**: writing to a freshly delegated account straight away can fail with "illegally
+   used as writable". The SDK now waits 3 s after delegation and retries those writes.
+
+Still open: a real Seeker (Seed Vault) check; the session key currently lives in app memory only, so
+closing the app mid-raid needs a re-approval (Phase 2: keep it encrypted for the raid's lifetime).
+
+
 
 ## What changes in the PRD
 

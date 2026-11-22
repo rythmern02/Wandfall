@@ -5,6 +5,9 @@
     ],
     "autoReferenced": false,
     "references": [
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "com.solana.unity_sdk",
+        "DeadDrop.Runtime",
+        "DeadDrop.Spikes"
     ]
 }

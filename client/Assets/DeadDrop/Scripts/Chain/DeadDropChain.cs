@@ -1,0 +1,133 @@
+// Dead Drop chain constants, PDAs, instruction builders and raw account readers.
+// Offsets are verified against Anchor's decoder by tools/keeper/check_offsets.ts. Devnet only.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Solana.Unity.Rpc.Models;
+using Solana.Unity.Wallet;
+
+namespace DeadDrop.Chain
+{
+    public static class Ids
+    {
+        public static readonly PublicKey Game = new("EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi");
+        public static readonly PublicKey Vault = new("GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC");
+        public static readonly PublicKey SessionProgram = new("KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5");
+        public static readonly PublicKey System = new("11111111111111111111111111111111");
+        public const string BaseRpc = "https://api.devnet.solana.com";
+        public const string TeeRpc = "https://devnet-tee.magicblock.app";
+    }
+
+    public static class Pdas
+    {
+        static PublicKey Find(PublicKey program, params byte[][] seeds)
+        {
+            PublicKey.TryFindProgramAddress(seeds, program, out var pda, out _);
+            return pda;
+        }
+        static byte[] U64(ulong v) => BitConverter.GetBytes(v); // little-endian on all our targets
+        public static PublicKey Config() => Find(Ids.Game, Encoding.UTF8.GetBytes("config"));
+        public static PublicKey Raid(ulong id) => Find(Ids.Game, Encoding.UTF8.GetBytes("raid"), U64(id));
+        public static PublicKey Player(PublicKey raid, PublicKey owner) => Find(Ids.Game, Encoding.UTF8.GetBytes("player"), raid.KeyBytes, owner.KeyBytes);
+        public static PublicKey Bag(PublicKey raid, PublicKey owner) => Find(Ids.Game, Encoding.UTF8.GetBytes("bag"), raid.KeyBytes, owner.KeyBytes);
+        public static PublicKey Pouch(PublicKey raid, PublicKey owner, byte k) => Find(Ids.Game, Encoding.UTF8.GetBytes("pouch"), raid.KeyBytes, owner.KeyBytes, new[] { k });
+        public static PublicKey SessionTokenV2(PublicKey owner, PublicKey session) =>
+            Find(Ids.SessionProgram, Encoding.UTF8.GetBytes("session_token_v2"), Ids.Game.KeyBytes, session.KeyBytes, owner.KeyBytes);
+    }
+
+    /// Raw readers for the few fields the client needs before full decoding exists (Phase 2 generates a C# client).
+    public static class Layout
+    {
+        public const int ConfigRaidsCreated = 219;
+        public const int RaidState = 49, RaidPlayerCount = 227, RaidPlayers = 228, RaidLootReady = 518, RaidTick = 664;
+        public const int PlayerStatus = 74, PlayerX = 75, PlayerY = 79, PlayerLastCounter = 103;
+        public static ulong U64(byte[] d, int o) => BitConverter.ToUInt64(d, o);
+        public static uint U32(byte[] d, int o) => BitConverter.ToUInt32(d, o);
+        public static int I32(byte[] d, int o) => BitConverter.ToInt32(d, o);
+    }
+
+    public enum RaidState : byte { Lobby = 0, Locking = 1, Ready = 2, Live = 3, Ended = 4, Settled = 5, Cancelled = 6 }
+
+    public static class Ix
+    {
+        static readonly byte[] DiscJoinRaid = { 254, 133, 239, 75, 116, 28, 122, 208 };
+        static readonly byte[] DiscInput = { 231, 19, 239, 55, 106, 142, 96, 112 };
+        static readonly byte[] DiscCreateSessionV2 = { 223, 233, 108, 7, 65, 194, 235, 38 };
+
+        /// gum `create_session_v2(top_up: Option<bool>, valid_until: Option<i64>, lamports: Option<u64>)`.
+        public static TransactionInstruction CreateSessionV2(PublicKey owner, PublicKey session, long validUntilUnix, ulong topUpLamports)
+        {
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(DiscCreateSessionV2);
+            w.Write((byte)1); w.Write(true);
+            w.Write((byte)1); w.Write(validUntilUnix);
+            w.Write((byte)1); w.Write(topUpLamports);
+            return new TransactionInstruction
+            {
+                ProgramId = Ids.SessionProgram.KeyBytes,
+                Keys = new List<AccountMeta>
+                {
+                    AccountMeta.Writable(Pdas.SessionTokenV2(owner, session), false),
+                    AccountMeta.Writable(session, true),
+                    AccountMeta.Writable(owner, true),   // fee payer
+                    AccountMeta.ReadOnly(owner, true),   // authority
+                    AccountMeta.ReadOnly(Ids.Game, false),
+                    AccountMeta.ReadOnly(Ids.System, false),
+                },
+                Data = ms.ToArray(),
+            };
+        }
+
+        /// `join_raid(is_bot, session)`. Free Play: no entry fee, so the optional vault accounts are None
+        /// (Anchor encodes None as the program id).
+        public static TransactionInstruction JoinRaid(PublicKey raid, PublicKey owner, PublicKey session)
+        {
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(DiscJoinRaid);
+            w.Write(false);
+            w.Write(session.KeyBytes);
+            var none = AccountMeta.ReadOnly(Ids.Game, false);
+            return new TransactionInstruction
+            {
+                ProgramId = Ids.Game.KeyBytes,
+                Keys = new List<AccountMeta>
+                {
+                    AccountMeta.Writable(owner, true),
+                    AccountMeta.Writable(raid, false),
+                    AccountMeta.ReadOnly(Pdas.Config(), false),
+                    AccountMeta.Writable(Pdas.Player(raid, owner), false),
+                    AccountMeta.Writable(Pdas.Bag(raid, owner), false),
+                    AccountMeta.Writable(Pdas.Pouch(raid, owner, 0), false),
+                    AccountMeta.Writable(Pdas.Pouch(raid, owner, 1), false),
+                    AccountMeta.ReadOnly(Ids.System, false),
+                    none, none, none, none, none, none, none,
+                },
+                Data = ms.ToArray(),
+            };
+        }
+
+        /// `input(tick, counter, mx, my, sprint, aim_x, aim_y)`, signed by the session key.
+        public static TransactionInstruction Input(PublicKey raid, PublicKey owner, PublicKey session, uint tick, ulong counter, short mx, short my, bool sprint, short aimX, short aimY)
+        {
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(DiscInput);
+            w.Write(tick); w.Write(counter); w.Write(mx); w.Write(my); w.Write(sprint); w.Write(aimX); w.Write(aimY);
+            return new TransactionInstruction
+            {
+                ProgramId = Ids.Game.KeyBytes,
+                Keys = new List<AccountMeta>
+                {
+                    AccountMeta.ReadOnly(session, true),
+                    AccountMeta.ReadOnly(raid, false),
+                    AccountMeta.Writable(Pdas.Player(raid, owner), false),
+                    AccountMeta.ReadOnly(Pdas.SessionTokenV2(owner, session), false),
+                },
+                Data = ms.ToArray(),
+            };
+        }
+    }
+}
