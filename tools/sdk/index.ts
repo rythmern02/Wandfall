@@ -128,9 +128,9 @@ export class DeadDrop {
     const ai = await (onTee ? await this.tee() : this.base).getAccountInfo(pdas.player(raid, owner));
     return ai && ai.owner.equals(GAME_ID) ? this.decode("playerState", ai.data) : null;
   }
-  /** Bags are private: only readable with the owner's own token. */
-  async fetchOwnBag(raid: PublicKey, owner: Keypair) {
-    const ai = await (await this.tee(owner)).getAccountInfo(pdas.bag(raid, owner.publicKey));
+  /** Bags are private: readable only with the owner's token or their session key's token. */
+  async fetchOwnBag(raid: PublicKey, owner: PublicKey, reader: Keypair) {
+    const ai = await (await this.tee(reader)).getAccountInfo(pdas.bag(raid, owner));
     return ai ? this.decode("bag", ai.data) : null;
   }
   async waitFor<T>(f: () => Promise<T>, ok: (v: T) => boolean, what: string, timeoutMs = 90_000, everyMs = 1000): Promise<T> {
@@ -197,7 +197,7 @@ export class DeadDrop {
       ixs.push(await stm.program.methods.createSessionV2(true, new BN(Math.floor(Date.now() / 1000) + validForS), new BN(0.003 * LAMPORTS_PER_SOL))
         .accounts({ targetProgram: GAME_ID, sessionSigner: session.publicKey, feePayer: owner, authority: owner } as any).instruction());
     }
-    ixs.push(await this.game.methods.joinRaid(isBot).accountsPartial({
+    ixs.push(await this.game.methods.joinRaid(isBot, session ? session.publicKey : PublicKey.default).accountsPartial({
       owner, raid, config: pdas.config(), player: pdas.player(raid, owner), bag: pdas.bag(raid, owner),
       pouch0: pdas.pouch(raid, owner, 0), pouch1: pdas.pouch(raid, owner, 1),
       ...(fee > 0n

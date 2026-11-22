@@ -72,6 +72,12 @@ async function main() {
   loops.forEach(clearInterval);
   clearInterval(bhTimer);
   mark("ended");
+  // Privacy check: each human reads their own bag with the session key (no wallet prompt); an outsider can't.
+  const outsider = Keypair.generate();
+  const bagReads = await Promise.all(owners.slice(0, HUMANS).map(async (o, i) => ({
+    ownSessionKey: await dd.fetchOwnBag(raid, o, sessions[i]!).then((b: any) => (b ? "readable" : "hidden")).catch((e) => "err " + e.message),
+    outsider: await dd.fetchOwnBag(raid, o, outsider).then((b: any) => (b ? "LEAK" : "hidden")).catch((e) => "err " + e.message),
+  })));
   const first = ticksSeen[0], last = ticksSeen[ticksSeen.length - 1];
   const tickHz = (last.t - first.t) / ((last.ms - first.ms) / 1000);
   const finalPlayers = await Promise.all(owners.map((o) => dd.fetchPlayer(raid, o)));
@@ -82,7 +88,7 @@ async function main() {
   const balances = await Promise.all(owners.map(async (o) => (await dd.base.getTokenAccountBalance(getAssociatedTokenAddressSync(pdas.mint(), o)).catch(() => null))?.value.uiAmountString ?? "0"));
   const log: any = dd.decode("raidLog", (await dd.base.getAccountInfo(pdas.log(raid)))!.data);
   const result = {
-    raidId: id.toString(), raid: raid.toBase58(), tee: TEE_RPC, walletApprovalsPerHuman: approvals / HUMANS,
+    raidId: id.toString(), raid: raid.toBase58(), bagReads, tee: TEE_RPC, walletApprovalsPerHuman: approvals / HUMANS,
     timings, measuredTickHz: +tickHz.toFixed(2), endTick: settled.endedTick,
     poolTotal: settled.poolTotal.toString(), paid: settled.totalPaid.toString(), rolledOver: settled.totalRolledOver.toString(),
     players: owners.map((o, i) => ({ owner: o.toBase58(), bot: settled.botMask & (1 << i) ? true : false, status: ["alive", "dead", "extracted"][finalPlayers[i]?.status ?? 0], cause: finalPlayers[i]?.deathCause, crates: finalPlayers[i]?.cratesOpened, kills: finalPlayers[i]?.kills, tokenBalance: balances[i], txSent: agents[i].stats.sent, txFailed: agents[i].stats.failed, actions: agents[i].stats.actions })),

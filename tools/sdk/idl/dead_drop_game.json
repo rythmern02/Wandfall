@@ -2496,6 +2496,10 @@
         {
           "name": "is_bot",
           "type": "bool"
+        },
+        {
+          "name": "session",
+          "type": "pubkey"
         }
       ]
     },
@@ -5071,6 +5075,13 @@
           {
             "name": "dropped_tick",
             "type": "u32"
+          },
+          {
+            "name": "session",
+            "docs": [
+              "Session key registered at join: also allowed to read the private bag (no second wallet prompt)."
+            ],
+            "type": "pubkey"
           },
           {
             "name": "bag_nonempty",
