@@ -76,6 +76,12 @@
 
 ## How to build and run
 
+**Practice Spells** works offline in the local [Phase 2 browser preview](http://127.0.0.1:8789/PhaseTwoWebGL/).
+**Play Free Raid** needs an open devnet lobby. If it says **No open Free Play raid**, run
+`cd tools && npx tsx keeper/unity.ts` from the repo root. Have two players join using separate
+funded devnet wallets and keep the keeper running until the raid settles. WebGL wallet joining
+still needs a live test.
+
 ```bash
 # programs: use Anchor CLI 1.0.2 (the Homebrew `anchor` 0.32.1 misreports program IDs)
 ~/.avm/bin/anchor-1.0.2 build --ignore-keys
@@ -88,7 +94,7 @@ solana program deploy target/deploy/dead_drop_game.so --program-id target/deploy
 npx tsx keeper/raid.ts --players 2 --bots 2                  # full Free Play raid
 npx tsx keeper/raid.ts --players 2 --bots 0 --peaceful --private-no-collector --fee 10   # shows payouts
 npx tsx keeper/raids.ts                                      # list raids
-npx tsx keeper/unity.ts                                      # wait for two Unity wallets, lock, crank, settle
+npx tsx keeper/unity.ts                                      # open a lobby, wait for two Unity wallets, start and settle
 
 # Unity (CLI: ~/.unity/bin/unity; add it to PATH)
 unity open client && unity status --until-ready --project-path client

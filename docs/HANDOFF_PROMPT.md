@@ -42,29 +42,38 @@ run. Continue with Phase 3 game feel and use `docs/STATUS.md` for the current sc
 
 Each must be true, visible in the demo and explained in the README:
 1. Ephemeral Rollup: real-time movement, shooting, crates and extraction as rollup transactions, no
-   wallet popups mid-raid. ✅ onchain; Unity client to do.
+   wallet popups mid-raid. ✅ Implemented in Unity with session-signed inputs and actions. See raid #14.
 2. Private Ephemeral Rollup: bags hidden from players and chain readers; the Collector still knows who's
    richest. ✅ onchain.
 3. VRF: spawns, crate contents, exits, storm, with proofs checkable after the raid. ✅ onchain (two draws:
    public on Solana, private inside the TEE).
 4. Cranks: the Collector and storm advance onchain at 20 Hz. ✅
 5. Session keys: one approval per raid. ✅ onchain + Unity spike.
-6. Seeker: Android APK via Mobile Wallet Adapter + a WebGL link judges open in one tap. 🟡 APK + MWA work
-   in the emulator; game client not built yet; WebGL not built yet.
+6. Seeker: Android APK via Mobile Wallet Adapter + a WebGL link judges open in one tap. 🟡 An earlier
+   Android APK and MWA were tested in the emulator. The Phase 2 WebGL build opens offline practice in
+   Chrome. A real Seeker test, browser-wallet join, and public demo link are pending.
 7. Fun with 2 real players + bots. ⏳
 
-## Phase 2 implementation and acceptance criteria
+## Play the current build
+
+- **Practice Spells** works offline in the local Phase 2 preview at
+  `http://127.0.0.1:8789/PhaseTwoWebGL/`.
+- **Play Free Raid** joins an open devnet lobby with room for another player. Run
+  `cd tools && npx tsx keeper/unity.ts` to open a two-player test lobby. Once two players join,
+  the keeper starts the raid and later settles it. Keep it running throughout the raid.
+
+## Phase 2 regression checks
 
 Stack: Unity **6000.3.29f1** (URP 3D) in `client/`, Solana Unity SDK pinned @ `bd0d30f`, Cinemachine
 3.1.7, Input System only. Build with the Unity CLI (`~/.unity/bin/unity`) through editor scripts and batch
 or `script eval` builds; keep scenes generated from code (see `client/Assets/DeadDrop/Editor/DeadDropBuild.cs`).
 
-The first movement milestone below is implemented and verified on devnet. Its acceptance criteria remain useful for regression checks:
+Use these checks when changing the Phase 2 client:
 
 1. **Warehouse scene from data.** Editor script that generates the 3D map from
    `client/Assets/DeadDrop/Data/warehouse.json` (64×64 m, 1 tile = 1 m, `rows` uses `#` wall, `D` door;
    y in the JSON is south-positive: map JSON (x, y) → Unity (x, 0, -y) or document your mapping).
-   3 m walls, door meshes (state from `Raid.doors`), crate spots, exits, simple lighting. Grey boxes.
+   Moonroot Grove renders this layout with doors driven by `Raid.doors`, relics, and exits.
 2. **Player + camera.** Third-person character controller, Cinemachine third-person camera. Left stick =
    move (past 80% = sprint), right side = aim + fire. Landscape only.
 3. **RaidNet.** Reuse `client/Assets/DeadDrop/Scripts/Chain/*` (PDAs, raw byte offsets verified against
@@ -80,13 +89,14 @@ The first movement milestone below is implemented and verified on devnet. Its ac
 5. **Lobby flow:** Play → Free Play lobby → one wallet approval (session token V2 + `join_raid` in one tx)
    → wait for Live → raid. A keeper must lock and move the raid to the TEE. `tools/sdk` `lockToLive()`
    does it today; for the client, run `tools/keeper` or add a small keeper service.
-6. **Milestone:** two clients on one map through the rollup: two Android emulators, or emulator + WebGL.
-   Then build WebGL too (`BuildWebGLCli`).
+6. **Multiplayer and browser:** raid #8 verified movement between the Android emulator and Unity Editor.
+   Raid #14 verified combat and the relic payout with two Unity sessions in the Editor. Use
+   `BuildWebGLCli` to build WebGL and verify **Practice Spells** in Chrome. Browser-wallet multiplayer
+   still needs a live test.
 
-Then Phase 2 continued: `fire` with aim assist (5° cone), crates (`start_open` → 2 s → `finish_open`),
-`start_extract` → 5 s → `extract`, storm ring, Collector model + heartbeat, HUD (health, armour, ammo,
-6-slot bag, minimap with storm and exits, timer, kill feed, Collector warning). After that, Phases 3–5 as
-in the PRD (game feel; bots, private lobbies, spectating; README, demo script, submission).
+Also check `fire` with 5° aim assist, two-second relic opening, bag actions, door interactions,
+five-second extraction, the storm ring, and the Collector model and heartbeat. The HUD shows health,
+armour, charges, the six-slot bag, minimap, timer, kill feed, and Collector warnings.
 
 ## Facts you'll need
 
