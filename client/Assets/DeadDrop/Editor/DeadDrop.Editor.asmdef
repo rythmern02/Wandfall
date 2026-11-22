@@ -1,5 +1,10 @@
 {
     "name": "DeadDrop.Editor",
-    "includePlatforms": ["Editor"],
-    "autoReferenced": false
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false,
+    "references": [
+        "Unity.InputSystem"
+    ]
 }

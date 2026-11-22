@@ -6,7 +6,7 @@
 
 | Phase | State |
 |---|---|
-| 0. Risk spikes | ✅ Spikes 1, 2, 3, 6 passed on devnet. Spike 5 passed onchain. Spike 4 (Android + wallet) **in progress**: APK builds, wallet test pending in emulator |
+| 0. Risk spikes | ✅ Spikes 1, 2, 3, 6 passed on devnet. Spike 5 passed onchain. Spike 4 **passed in the Android emulator** (MWA connect + sign); real-device check pending |
 | 1. Programs | ✅ Done. Both programs on devnet; 6 full raids run end to end |
 | 2. Unity client | 🟡 Started. Unity project recreated as **URP 3D**, third-person, stylised semi-realistic (D12) |
 | 3. Game feel | ⏳ Not started |
@@ -16,7 +16,7 @@
 ## Next steps, in order
 
 1. ~~Pick the 3D camera~~: **third-person like Free Fire**, stylised semi-realistic art. ✅ `client/` recreated from URP 3D (blank) with the Solana SDK, Cinemachine and the setup script.
-2. **Spike 4 in the emulator**: create the emulator `DeadDrop_Pixel`, install Solana Mobile's test wallet (`fakewallet`) and `client/Builds/Android/DeadDrop.apk`, then tap Connect → approve. Later, one check on a real Android phone or Seeker.
+2. ✅ **Spike 4 in the emulator**: MWA connect + sign verified (see `docs/spikes.md` §4). Still to do: one check on a real Android phone / Seeker.
 3. **Spike 5 in Unity**: session key from the Solana Unity SDK (`SessionWallet`), one approval, then inputs without popups.
 4. **Phase 2**: generated 3D Warehouse from `warehouse.json`. RaidNet (inputs to the Private ER, account subscriptions). Own-player prediction, others 100 ms behind, reconcile past 0.3 m. Two clients moving on one map.
 
@@ -83,4 +83,5 @@ unity command script eval --code 'DeadDrop.EditorTools.DeadDropBuild.BuildAndroi
 - Rust 1.97, Solana CLI 2.3.13, Anchor CLI 0.32.1 (Homebrew) + 1.0.2 (avm), Node 24.
 - Unity CLI 1.0.1 (`~/.unity`), signed in, Unity Personal licence active, Editor terms accepted.
 - Unity 6000.3.29f1 with Android (SDK/NDK/OpenJDK) + WebGL, in `/Applications/Unity/Hub/Editor/`.
-- Android emulator + Android 15 arm64 Google Play image: installing into `~/Library/Android/sdk` (Android SDK licence accepted).
+- Android emulator `DeadDrop_Pixel` (Pixel 7, Android 15 arm64 Google Play) in `~/Library/Android/sdk` (Android SDK licence accepted). Start it: `~/Library/Android/sdk/emulator/emulator -avd DeadDrop_Pixel`. adb: `~/Library/Android/sdk/platform-tools/adb`.
+- Test wallet installed in the emulator: Solana Mobile `fakewallet` (MWA v2.2.1).

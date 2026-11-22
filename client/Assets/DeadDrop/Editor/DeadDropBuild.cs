@@ -25,7 +25,7 @@ namespace DeadDrop.EditorTools
             ImportWalletSample();
             ImportTmpEssentials();
             ConfigurePlayer();
-            SetInputHandlingBoth();
+            SetInputSystemOnly();
             EnableCustomGradleTemplate();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -50,15 +50,34 @@ namespace DeadDrop.EditorTools
             Debug.Log("[DeadDrop] TMP essential resources imported");
         }
 
-        /// The Solana SDK sample UI (StandaloneInputModule) reads the old Input Manager; our game code uses the
-        /// Input System. "Both" keeps each working. (No public API for this setting, so set it on ProjectSettings.)
-        public static void SetInputHandlingBoth()
+        /// Input System only ("Both" is unsupported on Android and pops a blocking dialog at build time).
+        /// The Solana SDK sample scenes use StandaloneInputModule (old Input Manager), so swap each for
+        /// InputSystemUIInputModule. (No public API for the setting, so set it on ProjectSettings.)
+        public static void SetInputSystemOnly()
         {
             var ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").FirstOrDefault();
-            if (ps == null) return;
-            var so = new SerializedObject(ps);
-            var p = so.FindProperty("activeInputHandler");
-            if (p != null && p.intValue != 2) { p.intValue = 2; so.ApplyModifiedPropertiesWithoutUndo(); Debug.Log("[DeadDrop] active input handling = Both"); }
+            if (ps != null)
+            {
+                var so = new SerializedObject(ps);
+                var p = so.FindProperty("activeInputHandler");
+                if (p != null && p.intValue != 1) { p.intValue = 1; so.ApplyModifiedPropertiesWithoutUndo(); Debug.Log("[DeadDrop] active input handling = Input System"); }
+            }
+            var current = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene().path;
+            foreach (var path in AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Samples" }).Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                var changed = false;
+                foreach (var old in UnityEngine.Object.FindObjectsByType<UnityEngine.EventSystems.StandaloneInputModule>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    var go = old.gameObject;
+                    UnityEngine.Object.DestroyImmediate(old, true);
+                    if (go.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>() == null)
+                        go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+                    changed = true;
+                }
+                if (changed) { UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene); Debug.Log($"[DeadDrop] {path}: UI input -> Input System"); }
+            }
+            if (!string.IsNullOrEmpty(current)) UnityEditor.SceneManagement.EditorSceneManager.OpenScene(current);
         }
 
         public static void ConfigurePlayer()

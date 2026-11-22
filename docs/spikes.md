@@ -15,7 +15,7 @@ Network baseline from this machine: ICMP ping 66–138 ms (avg 84 ms) to devnet-
 | 1 | Throughput 8 × 20 inputs/s | **Throughput pass** (158 tx/s, 0 lost, 0 errors on ER and TEE). **Latency target missed from here**: p90 151–156 ms vs 100 ms target, and the gap is network RTT, not the rollup | No. Keep 20/s. Rely on prediction (already in PRD) |
 | 2 | Crank tick 10–20 Hz | **Pass**: 20.0 Hz on ER and TEE, perfectly regular 5-slot spacing onchain | No |
 | 3 | Private bags + Collector reads them | **Pass**, but with a different topology than the PRD assumed (see below) | No hashed-bag fallback needed |
-| 4 | Unity Android APK + Seeker MWA | **Not run.** Unity isn't installed. The installer was blocked by permissions, and the test needs your Unity sign-in and a phone | Blocked on you |
+| 4 | Unity Android APK + MWA | **Pass in the Android emulator** (connect + sign verified). Real Seeker check pending | No |
 | 5 | Session keys | **Onchain half pass**: 1 wallet approval, then 50/50 session-signed inputs on TEE. **Unity half not run** (same blocker as #4) | No |
 
 ---
@@ -113,30 +113,36 @@ Leaks we must design out (all in `decisions.md`):
 `GetCommitmentSignature` (TS SDK) failed to parse the TEE's scheduling logs ("Settlement outbox address not
 found"), but the commit itself landed on Solana. We'll poll the base account instead.
 
-## 4. Unity on Android (not run)
+## 4. Unity on Android
 
-Status: **blocked, needs you.** Unity Hub 3.x was installed with Homebrew. The new Hub no longer
-installs editors headlessly and points to Unity's standalone CLI (`curl unity.com/install.sh | bash`,
-which also edits your shell profile). That step was refused by this session's permission check, so I
-stopped rather than work around it. The spike also needs your Unity ID sign-in (licence) and a phone with
-a wallet, which I can't do.
+**Result: pass in the Android emulator. A real phone/Seeker check is still to do.**
 
-Research done:
-- Solana Unity SDK (`magicblock-labs/Solana.Unity-SDK`, v1.3.0, last commit 17 Jun 2026) documents
-  **Unity 2021.3 LTS or later**, needs the **Custom Main Gradle Template** for Android (the SDK patches it
-  for AndroidX/Guava conflicts), and supports Mobile Wallet Adapter (Phantom, Solflare, Seed Vault).
-- It ships `SessionWallet` (`Runtime/codebase/SessionWallet.cs`), which is what spike 5 needs.
-- Proposed editor: **Unity 2022.3 LTS** (above the documented minimum, widely used with this SDK). Fallback
-  to 6000.0 LTS if 2022.3 has Android Gradle problems.
+Setup (22 Nov): Unity 6000.3.29f1 (6.3 LTS) + Android module, URP 3D project in `client/`, Solana Unity
+SDK @ `bd0d30f` (1.3.0, MWA v2). `DeadDropBuild.Setup()` imports the SDK's wallet sample, enables the
+custom main Gradle template, imports TMP essentials, sets IL2CPP + ARM64 + landscape, and switches the
+sample's UI input to the Input System. Emulator: `DeadDrop_Pixel` (Pixel 7, Android 15 Google Play arm64
+image). Wallet: Solana Mobile's official test wallet `fakewallet` (MWA release v2.2.1).
 
-What you need to do (≈30 min plus downloads):
-1. Install the Unity CLI (or use the Hub GUI) and Unity **2022.3 LTS** with **Android Build Support
-   (OpenJDK + SDK/NDK)** and **WebGL Build Support**.
-2. Sign in to Unity Hub once (Personal licence).
-3. Enable USB debugging on the Android phone, install `adb` (`brew install android-platform-tools`),
-   plug it in, and have a wallet (Seed Vault / Phantom / Solflare) on devnet.
-Then I'll script the batch-mode build of the SDK sample, install it with adb, and run spike 4. You tap
-"approve" on the phone once.
+| Check | Result |
+|---|---|
+| APK build (IL2CPP arm64, Gradle) | ✅ 0 errors, 55 MB, 6–7 min first build |
+| Install + launch on Android 15 | ✅ |
+| Network switched to Devnet in the app | ✅ |
+| "Sign in with your wallet" → Mobile Wallet Adapter hand-off to the wallet | ✅ wallet shows AUTHORIZE DAPP, cluster devnet |
+| Authorize → back in the app with the account + devnet balance | ✅ |
+| Sign a message through MWA, verified in Unity | ✅ `Signature Valid: True` |
+
+Screenshots: `docs/img/spike4-1-authorize.png` … `spike4-4-signed.png`.
+
+Problems found and fixed:
+1. TextMeshPro essentials weren't imported → all text blank. Setup now imports them.
+2. The SDK sample's UI uses `StandaloneInputModule` (old Input Manager), but the project uses the Input
+   System → taps ignored. "Both" isn't supported on Android (Unity shows a blocking dialog at build time).
+   Fix: Input System only, and setup swaps the sample scenes to `InputSystemUIInputModule`.
+3. The wallet reports "Verification failed" for the sample's app identity (`solana.unity-sdk.gg`). Our
+   game will set its own identity URI and publish the Digital Asset Links file before the Seeker build.
+
+Still open: Seed Vault on a real Seeker (the emulator can't do it) and real-device performance.
 
 ## 5. Session keys
 
