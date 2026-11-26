@@ -85,7 +85,7 @@ namespace DeadDrop.Gameplay
                 return;
             }
             resultsShown = true;
-            int status = casterState[Layout.PlayerStatus];
+            int status = extracted ? 2 : casterState[Layout.PlayerStatus];
             double ms = raidState != null ? Layout.U16(raidState, Layout.RaidRules + Layout.RuleTickMs) : 50;
             uint aliveTicks = status == 1 ? Layout.U32(casterState, Layout.PlayerDeathTick) : net?.Tick ?? 0;
             string extractedWith = "NOTHING";
@@ -122,28 +122,7 @@ namespace DeadDrop.Gameplay
         void RaidAgain()
         {
             bool watchNext = watching;
-            net?.Dispose();
-            net = null;
-            foreach (var actor in remotes.Values) actor.Show(false);
-            remotes.Clear();
-            remoteStates.Clear();
-            keyOfIndex.Clear();
-            feel.Reset();
-            resultsShown = false;
-            waiting = live = alive = extracted = false;
-            casterState = raidState = null;
-            bagState = null;
-            pending.Clear();
-            ClearRaidItems();
-            hazardEffects.Hide();
-            overlay.SetRaidReadout(false);
-            overlay.SetPlaying(false);
-            overlay.SetBusy(false);
-            position = map.PreviewSpawn;
-            EndSpectatorView();
-            watching = false;
-            local.Show(true);
-            PlaceLocal(position, true);
+            RaidAgainCleanup();
             JoinRaid(null, watchNext);
         }
     }

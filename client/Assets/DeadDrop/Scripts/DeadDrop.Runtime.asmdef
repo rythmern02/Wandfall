@@ -5,6 +5,7 @@
         "UniTask",
         "Unity.InputSystem",
         "Unity.Cinemachine",
+        "Unity.RenderPipelines.Universal.Runtime",
         "Unity.ugui"
     ],
     "allowUnsafeCode": false,

@@ -54,7 +54,18 @@ namespace DeadDrop.Gameplay
             JoinRaid(id, false);
         }
 
-        void WatchCode(string code) => JoinRaid(ulong.TryParse(code, out var id) ? id : null, true);
+        void WatchCode(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code)) JoinRaid(null, true);
+            else if (ulong.TryParse(code, out var id)) JoinRaid(id, true);
+            else overlay.SetStatus("ENTER A VALID RAID CODE, OR CLEAR IT TO WATCH THE LATEST RAID");
+        }
+
+        void OnLobbyClosed(string message)
+        {
+            RaidAgainCleanup();
+            overlay.SetStatus(message);
+        }
 
         void OnLobby(int joined, int seats, bool privateLobby)
         {
@@ -72,10 +83,8 @@ namespace DeadDrop.Gameplay
         /// spectating straight away (big screen). Android deep links use the same query.
         void ReadLaunchLink(string url)
         {
-            if (string.IsNullOrEmpty(url)) return;
-            int query = url.IndexOf('?');
-            if (query < 0) return;
-            foreach (var part in url[(query + 1)..].Split('&'))
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var link) || link.Query.Length <= 1) return;
+            foreach (var part in link.Query[1..].Split('&'))
             {
                 var pair = part.Split('=');
                 if (pair.Length != 2 || !ulong.TryParse(pair[1], out var id)) continue;
@@ -218,20 +227,36 @@ namespace DeadDrop.Gameplay
         {
             net?.Dispose();
             net = null;
-            foreach (var actor in remotes.Values) actor.Show(false);
+            EndSpectatorView();
+            foreach (var actor in remotes.Values) actor.Release();
             remotes.Clear();
             remoteStates.Clear();
             keyOfIndex.Clear();
             feel.Reset();
             resultsShown = false;
-            EndSpectatorView();
             watching = false;
-            waiting = live = alive = extracted = false;
-            casterState = raidState = null;
+            preview = waiting = live = alive = extracted = false;
+            casterState = raidState = killLog = null;
             bagState = null;
             pending.Clear();
+            sent = acknowledged = 0;
+            serverPosition = default;
+            partial = Vector2.zero;
+            correction = Vector3.zero;
+            moveFinger = aimFinger = -1;
+            touchMovement = false;
+            Stick = Vector2.zero;
+            nextCast = nextFocus = 0;
+            lastPhase = default;
+            visibleLoadout = visibleSpell = -1;
+            interactionSlot = doorPending = selectedItem = -1;
+            interactionResult = null;
+            interactionResultUntil = bagActionDeadline = doorDeadline = 0;
+            Array.Clear(lootableBodies, 0, lootableBodies.Length);
             ClearRaidItems();
             hazardEffects.Hide();
+            for (int slot = 0; slot < Layout.BagSlots; slot++) overlay.SetBagItem(slot, "—");
+            overlay.SetBagActions(-1, false, false);
             overlay.SetRaidReadout(false);
             overlay.SetPlaying(false);
             overlay.SetBusy(false);

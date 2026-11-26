@@ -51,14 +51,15 @@ Each must be true, visible in the demo and explained in the README:
 4. Cranks: the Collector and storm advance onchain at 20 Hz. ✅
 5. Session keys: one approval per raid. ✅ onchain + Unity spike.
 6. Seeker: Android APK via Mobile Wallet Adapter + a WebGL link judges open in one tap. 🟡 An earlier
-   Android APK and MWA were tested in the emulator. The Phase 2 WebGL build opens offline practice in
-   Chrome. A real Seeker test, browser-wallet join, and public demo link are pending.
+   build verified MWA in the emulator. The current Moonroot builds open offline practice in Chrome
+   and on the Android emulator. A real Seeker test, browser-wallet join, and public demo link are pending.
 7. Fun with 2 real players + bots. ⏳
 
 ## Play the current build
 
 - **Practice Spells** is the offline mode. The newest local build is at
-  `http://127.0.0.1:8789/WebGL/`.
+  `http://127.0.0.1:8789/MoonrootPolishWebGL/`.
+- The Android playtest APK is at `client/Builds/Android/DeadDrop-Polish.apk`.
 - **Play Free Raid** joins an open devnet lobby. Run `cd tools && npx tsx keeper/host.ts` to host
   Free Play. Once the first player joins, bots fill empty seats after about 15 seconds. The host
   starts and settles the raid, then opens the next lobby. Keep the host running.

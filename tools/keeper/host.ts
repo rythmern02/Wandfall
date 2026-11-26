@@ -26,54 +26,126 @@ const COLLECTOR = arg("--collector", "on") !== "off";
 const STORM = Math.max(25, Math.min(400, +arg("--storm", "100")));
 const WEB = arg("--web", "http://127.0.0.1:8789/WebGL").replace(/\/$/, "");
 const STEP_MS = 100;
+const RETRY_MS = 3_000;
+const LOBBIES_TO_SCAN = 8n; // Same window as the Unity Free Play join flow.
+
+class RaidNeedsRecovery extends Error {}
 
 async function main() {
   const dd = new DeadDrop(loadKeypair());
   if (PRIVATE) return hostPrivate(dd);
   for (;;) {
-    await freePlay(dd).catch((e) => dd.log("raid failed:", e instanceof Error ? e.message : String(e)));
+    try {
+      await freePlay(dd);
+    } catch (error) {
+      if (has("--once") || error instanceof RaidNeedsRecovery) throw error;
+      dd.log("could not run Free Play:", error instanceof Error ? error.message : String(error));
+      await sleep(RETRY_MS);
+    }
     if (has("--once")) return;
   }
 }
 
 // ------------------------------------------------------------------ Free Play
 
-async function freePlay(dd: DeadDrop) {
-  const { id, raid } = await dd.createRaid({ mode: Mode.FreePlay, maxPlayers: SEATS });
-  dd.log(`Free Play raid #${id} open (${SEATS} seats). Tap PLAY FREE RAID in the app.`);
-  let lobby: any = await dd.waitFor(() => dd.fetchRaid(raid, false), (r: any) => r?.playerCount > 0, "first player", 24 * 3600_000, 1000);
-  const fillMs = (lobby.rules.botFillS ?? 15) * 1000;
-  const firstJoin = Date.now();
-  dd.log(`First Warden in. Bots fill empty seats in ${fillMs / 1000} s.`);
-  while (Date.now() - firstJoin < fillMs) {
-    lobby = await dd.fetchRaid(raid, false);
-    if (lobby.playerCount >= SEATS) break;
-    await sleep(1000);
+async function openOrResumeLobby(dd: DeadDrop) {
+  const account = await dd.base.getAccountInfo(pdas.config());
+  if (!account) throw new Error("Devnet game config is unavailable.");
+  const config = dd.decode("config", account.data);
+  const created = BigInt(config.raidsCreated.toString());
+  const recent = [];
+  for (let offset = 1n; offset <= created && offset <= LOBBIES_TO_SCAN; offset++) {
+    const id = created - offset;
+    recent.push({ id, raid: pdas.raid(id) });
   }
+  const accounts = recent.length ? await dd.base.getMultipleAccountsInfo(recent.map(({ raid }) => raid)) : [];
+  for (const [index, info] of accounts.entries()) {
+    if (!info?.owner.equals(dd.game.programId)) continue;
+    const lobby = dd.decode("raid", info.data);
+    if (lobby?.state === RaidState.Lobby && lobby.mode === Mode.FreePlay && lobby.host.equals(dd.payer.publicKey)) {
+      dd.log(`Resuming Free Play raid #${recent[index].id}.`);
+      return recent[index];
+    }
+  }
+  return dd.createRaid({ mode: Mode.FreePlay, maxPlayers: SEATS });
+}
+
+function humanCount(lobby: any) {
+  let count = 0;
+  for (let seat = 0; seat < lobby.playerCount; seat++) {
+    if (!(lobby.botMask & (1 << seat))) count++;
+  }
+  return count;
+}
+
+async function freePlay(dd: DeadDrop) {
+  const { id, raid } = await openOrResumeLobby(dd);
+  let lobby = await dd.fetchRaid(raid, false);
+  if (lobby?.state !== RaidState.Lobby) return;
+  const capacity = lobby.rules.maxPlayers;
+  const fillMs = (lobby.rules.botFillS ?? 15) * 1000;
+  let firstJoin = 0;
+  dd.log(`Free Play raid #${id} open (${capacity} seats). Tap PLAY FREE RAID in the app.`);
+  while (lobby?.state === RaidState.Lobby) {
+    if (humanCount(lobby) === 0) firstJoin = 0;
+    else {
+      if (!firstJoin) {
+        firstJoin = Date.now();
+        dd.log(`First Warden in. Bots fill empty seats in ${fillMs / 1000} s.`);
+      }
+      if (lobby.playerCount >= capacity || Date.now() - firstJoin >= fillMs) break;
+    }
+    await sleep(1000);
+    lobby = await dd.fetchRaid(raid, false);
+  }
+  if (lobby?.state !== RaidState.Lobby) return;
 
   // Fill the empty seats with bots. A human can still take a seat in the race; then the bot join fails.
-  // All bot joins go out in parallel so Free Play starts within ~20 s of the first join (PRD F3).
-  const seats = Array.from({ length: Math.max(0, SEATS - lobby.playerCount) }, (_, k) => k);
-  const joined = await Promise.all(seats.map(async (k) => {
-    const key = testKey(`bot-${k}`);
+  const botKeys = Array.from({ length: humanCount(lobby) < capacity ? capacity - 1 : 0 }, (_, k) => ({
+    key: testKey(`bot-${k}`),
+    skill: k % SKILLS.length,
+  }));
+  const seated = (state: any, key: PublicKey) =>
+    state.players.slice(0, state.playerCount).some((owner: PublicKey) => owner.equals(key));
+  const waiting = botKeys.filter(({ key }) => !seated(lobby, key.publicKey))
+    .slice(0, capacity - lobby.playerCount);
+  await Promise.all(waiting.map(async ({ key }) => {
     try {
       await fund(dd, key.publicKey);
       await dd.join(raid, key, { bot: true, session: false });
-      return { key, skill: k % SKILLS.length };
-    } catch (e) {
-      dd.log(`bot ${k} could not join (lobby full?)`);
-      return null;
+    } catch (error) {
+      dd.log("bot could not join:", error instanceof Error ? error.message.split("\n")[0] : String(error));
     }
   }));
-  const bots = joined.filter((b): b is { key: Keypair; skill: number } => b !== null);
-  const humans = (await dd.fetchRaid(raid, false)).playerCount - bots.length;
+  lobby = await dd.fetchRaid(raid, false);
+  if (lobby?.state !== RaidState.Lobby) return;
+  const humans = humanCount(lobby);
+  const minReachedMs = Number(lobby.minReachedTs) * 1000;
+  const canLock = lobby.playerCount >= capacity || (lobby.playerCount >= lobby.rules.minPlayers &&
+    minReachedMs > 0 && Date.now() >= minReachedMs + lobby.rules.lobbyWaitS * 1000);
+  if (!humans || !canLock) {
+    throw new Error(`Raid #${id} is waiting for players or bots (${lobby.playerCount}/${capacity} seats).`);
+  }
+  const bots = botKeys.filter(({ key }) =>
+    lobby.players.slice(0, lobby.playerCount).some((owner: PublicKey, seat: number) =>
+      !!(lobby.botMask & (1 << seat)) && owner.equals(key.publicKey)));
   dd.log(`Starting raid #${id}: ${humans} Warden(s) + ${bots.length} bot(s) (${bots.map((b) => SKILLS[b.skill].name).join(", ") || "none"}). Lobby wait ${((Date.now() - firstJoin) / 1000).toFixed(1)} s.`);
 
-  const owners = await dd.lockToLive(raid);
-  dd.log(`Raid #${id} live on the Private ER (${((Date.now() - firstJoin) / 1000).toFixed(1)} s after the first join).`);
-  await playBots(dd, raid, owners, bots);
-  await dd.end(raid);
-  await dd.settle(raid, owners);
+  try {
+    const owners = await dd.lockToLive(raid);
+    dd.log(`Raid #${id} live on the Private ER (${((Date.now() - firstJoin) / 1000).toFixed(1)} s after the first join).`);
+    await playBots(dd, raid, owners, bots);
+    await dd.end(raid);
+    await dd.settle(raid, owners);
+  } catch (error) {
+    const state = await dd.fetchRaid(raid, false).catch(() => null);
+    if (state?.state === RaidState.Lobby) throw error; // Retry the same lobby if the lock never landed.
+    if (state?.state === RaidState.Settled) {
+      dd.log(`Raid #${id} settled.`);
+      return;
+    }
+    throw new RaidNeedsRecovery(`Raid #${id} needs recovery before opening another lobby: ${error instanceof Error ? error.message : String(error)}`);
+  }
   dd.log(`Raid #${id} settled.`);
 }
 
@@ -108,17 +180,35 @@ async function playBots(dd: DeadDrop, raid: PublicKey, owners: PublicKey[], bots
       .catch(() => {}).finally(() => (busy[i] = false));
   }, STEP_MS));
   let lastLog = 0;
-  while (raidState.state === RaidState.Live) {
-    if (Date.now() - lastLog > 30_000) {
-      lastLog = Date.now();
-      const alive = players.filter((p) => p?.status === 0).length;
-      dd.log(`tick ${raidState.tick}  alive ${alive}/${owners.length}  extracted ${players.filter((p) => p?.status === 2).length}`);
+  let lastTick = raidState.tick;
+  let lastProgress = Date.now();
+  let lastCheck = lastProgress;
+  try {
+    while (raidState.state === RaidState.Live) {
+      const now = Date.now();
+      if (raidState.tick > lastTick) {
+        lastTick = raidState.tick;
+        lastProgress = now;
+      } else if (now - lastProgress >= 5_000 && now - lastCheck >= RETRY_MS) {
+        lastCheck = now;
+        const snapshot = await dd.fetchRaid(raid).catch(() => null);
+        if (snapshot && !snapshot.delegated && snapshot.tick >= raidState.tick) raidState = snapshot;
+        if (raidState.state === RaidState.Live && raidState.tick <= lastTick && now - lastProgress >= 60_000) {
+          throw new Error(`No rollup tick progress since tick ${lastTick}.`);
+        }
+      }
+      if (now - lastLog > 30_000) {
+        lastLog = now;
+        const alive = players.filter((p) => p?.status === 0).length;
+        dd.log(`tick ${raidState.tick}  alive ${alive}/${owners.length}  extracted ${players.filter((p) => p?.status === 2).length}`);
+      }
+      await sleep(100);
     }
-    await sleep(100);
+  } finally {
+    loops.forEach(clearInterval);
+    clearInterval(bhTimer);
+    await Promise.all(subs.map((s) => watch.removeAccountChangeListener(s).catch(() => {})));
   }
-  loops.forEach(clearInterval);
-  clearInterval(bhTimer);
-  subs.forEach((s) => watch.removeAccountChangeListener(s).catch(() => {}));
 }
 
 // ------------------------------------------------------------------ Private lobby

@@ -67,6 +67,14 @@ namespace DeadDrop.Gameplay
             stone = Tint(lit, "Slate", 0x4d6466, .33f);
             fern = Tint(lit, "Fern", 0x4d825d, .28f, twoSided: true);
             tips = Tint(lit, "Young fronds", 0x77a768, .28f, twoSided: true);
+#if UNITY_ANDROID && !UNITY_EDITOR
+            var foliageShader = Resources.Load<Shader>("MoonrootFerns");
+            if (foliageShader != null)
+            {
+                fern.shader = foliageShader;
+                tips.shader = foliageShader;
+            }
+#endif
             canopy = Tint(lit, "Deep canopy", 0x294e49, .22f, ground);
             canopyLight = Tint(lit, "Broadleaf canopy", 0x426b57, .24f, ground);
             distant = Tint(lit, "Distant canopy", 0x30504e, .16f);
@@ -156,6 +164,7 @@ namespace DeadDrop.Gameplay
             }
             Hollow();
             Undergrowth(rows, width, height);
+            MarkHollowApproach();
             foreach (var entry in batches)
                 Render(entry.Value, entry.Key.material, entry.Key.material.name);
             batches.Clear();
@@ -163,6 +172,85 @@ namespace DeadDrop.Gameplay
             AddFireflies();
 
             bool Unmerged(int x, int y) => x < width && y < height && rows[y][x] == '#' && !merged[x, y];
+        }
+
+        void MarkHollowApproach()
+        {
+            Vector3 centre = HollowCentre;
+            Vector3 crest = centre + new Vector3(-1.92f, 3.55f, 0);
+            var frame = Batch(crest, bronze);
+            var enamel = Batch(crest, spirit);
+            Vector3 horizontal = Vector3.forward;
+            Vector3 vertical = Vector3.up;
+
+            // A bronze moon dial above the western aperture keeps the grove's landmark legible.
+            RingBand(frame, crest, horizontal, vertical, .71f, .78f, 0, Mathf.PI * 2, 28);
+            RingBand(frame, crest, horizontal, vertical, .58f, .61f, 0, Mathf.PI * 2, 28);
+            RingBand(enamel, crest - Vector3.right * .012f, horizontal, vertical,
+                .66f, .68f, .22f, 2.92f, 15);
+            RingBand(enamel, crest - Vector3.right * .012f, horizontal, vertical,
+                .66f, .68f, 3.36f, 6.04f, 15);
+            for (int side = -1; side <= 1; side += 2)
+                Tube(frame, new[] { crest + new Vector3(0, .61f, side * .44f), crest + new Vector3(.24f, 1.09f, side * .58f) },
+                    new[] { .027f, .033f }, 6, 0);
+            for (int i = 0; i < 12; i++)
+            {
+                float angle = i * Mathf.PI / 6;
+                var radial = horizontal * Mathf.Cos(angle) + vertical * Mathf.Sin(angle);
+                var tangent = horizontal * -Mathf.Sin(angle) + vertical * Mathf.Cos(angle);
+                Leaf(i % 3 == 0 ? enamel : frame, crest + radial * .51f,
+                    crest + radial * (i % 3 == 0 ? .83f : .65f), tangent * .021f);
+            }
+
+            const int crescentSegments = 18;
+            for (int i = 0; i < crescentSegments; i++)
+            {
+                Vector3 At(int segment, bool inner)
+                {
+                    float t = segment / (float)crescentSegments;
+                    float angle = Mathf.Lerp(1.17f, 5.113185f, t);
+                    float edge = .39f * Mathf.Cos(angle) + (inner ? .25f * Mathf.Sin(Mathf.PI * t) : 0);
+                    return crest - Vector3.right * .02f + horizontal * edge + vertical * (.39f * Mathf.Sin(angle));
+                }
+                OrnamentQuad(enamel, At(i, false), At(i + 1, false), At(i + 1, true), At(i, true));
+            }
+
+            for (int step = 0; step < 7; step++)
+            {
+                var at = centre + new Vector3(-5.35f + step * .62f, .014f, Mathf.Sin(step * 1.1f) * .235f);
+                var stones = Batch(at, stone);
+                Organic(stones, at, new Vector3(.34f, .035f, .55f + .09f * Mathf.Cos(step)), 7, 3);
+                if (step % 2 == 1)
+                {
+                    var ink = Batch(at, bronze);
+                    Vector3 inset = at + Vector3.up * .043f;
+                    Leaf(ink, inset - Vector3.forward * .25f, inset + Vector3.forward * .25f, Vector3.right * .027f);
+                }
+            }
+        }
+
+        static void RingBand(Surface surface, Vector3 centre, Vector3 horizontal, Vector3 vertical,
+            float inner, float outer, float from, float to, int segments)
+        {
+            for (int i = 0; i < segments; i++)
+            {
+                float a = Mathf.Lerp(from, to, i / (float)segments);
+                float b = Mathf.Lerp(from, to, (i + 1) / (float)segments);
+                var start = horizontal * Mathf.Cos(a) + vertical * Mathf.Sin(a);
+                var end = horizontal * Mathf.Cos(b) + vertical * Mathf.Sin(b);
+                OrnamentQuad(surface, centre + start * outer, centre + end * outer,
+                    centre + end * inner, centre + start * inner);
+            }
+        }
+
+        static void OrnamentQuad(Surface surface, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            int first = surface.Points.Count;
+            surface.Vertex(a, Vector2.zero);
+            surface.Vertex(b, Vector2.right);
+            surface.Vertex(c, Vector2.one);
+            surface.Vertex(d, Vector2.up);
+            surface.Quad(first, first + 1, first + 2, first + 3);
         }
 
         static bool IsHollowRoot(int x, int y) =>

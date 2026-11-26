@@ -18,6 +18,7 @@ namespace DeadDrop.Chain
 {
     public sealed class RaidNet : IDisposable
     {
+        const string DelegationProgram = "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh";
         readonly IRpcClient baseRpc = ClientFactory.GetClient(Ids.BaseRpc);
         readonly CancellationTokenSource lifetime = new();
         readonly ConcurrentQueue<byte[]> messages = new();
@@ -52,12 +53,17 @@ namespace DeadDrop.Chain
         public event Action<string> Status;
         /// Lobby seats while waiting on Solana: (joined, seats, private lobby).
         public event Action<int, int, bool> LobbyChanged;
+        public event Action<string> LobbyClosed;
         /// Watching without a seat: no wallet, no bag, no inputs (spectators and the big screen).
         public bool Spectating { get; private set; }
         public ulong RaidId { get; private set; }
 
-        static bool OpenLobby(byte[] lobby) => lobby != null && lobby.Length > Layout.RaidPlayerCount &&
+        static bool OpenLobby(byte[] lobby) => ValidRaid(lobby) &&
             lobby[Layout.RaidState] == (byte)RaidState.Lobby && lobby[Layout.RaidPlayerCount] < lobby[Layout.RaidRules + 1];
+
+        static bool ValidRaid(byte[] state) => state != null && state.Length > Layout.RaidPlayerCount;
+
+        static bool CanWatch(byte[] state) => ValidRaid(state) && state[Layout.RaidState] <= (byte)RaidState.Live;
 
         async UniTask<ulong> RaidsCreated()
         {
@@ -160,18 +166,24 @@ namespace DeadDrop.Chain
             ulong created = await RaidsCreated();
             ulong id = code ?? ulong.MaxValue;
             if (code is ulong wanted && wanted >= created) throw new InvalidOperationException($"No raid #{wanted} yet.");
-            if (code == null)
+            if (code != null)
+            {
+                var (state, delegated) = await ReadRaidBase(Pdas.Raid(id));
+                ct.ThrowIfCancellationRequested();
+                if (!delegated && !CanWatch(state))
+                    throw new InvalidOperationException($"Raid #{id} is unavailable or has ended. Clear the code to watch the latest raid.");
+            }
+            else
             {
                 ulong lobbyId = ulong.MaxValue;
                 for (ulong i = 0; i < Math.Min(created, 8) && id == ulong.MaxValue; i++)
                 {
                     ulong candidate = created - 1 - i;
-                    var info = (await baseRpc.GetAccountInfoAsync(Pdas.Raid(candidate), Commitment.Confirmed)).Result?.Value;
+                    var (state, delegated) = await ReadRaidBase(Pdas.Raid(candidate));
                     ct.ThrowIfCancellationRequested();
-                    if (info == null) continue;
-                    if (info.Owner != Ids.Game.Key) id = candidate; // delegated to the rollup: live now
-                    else if (lobbyId == ulong.MaxValue && info.Data?.Count > 0 &&
-                             OpenLobby(Convert.FromBase64String(info.Data[0]))) lobbyId = candidate;
+                    if (delegated || CanWatch(state) && state[Layout.RaidState] == (byte)RaidState.Live)
+                        id = candidate;
+                    else if (lobbyId == ulong.MaxValue && CanWatch(state)) lobbyId = candidate;
                 }
                 if (id == ulong.MaxValue) id = lobbyId;
                 if (id == ulong.MaxValue) throw new InvalidOperationException("No raid to watch right now.");
@@ -194,16 +206,43 @@ namespace DeadDrop.Chain
             {
                 while (!live && !finished && !ct.IsCancellationRequested)
                 {
-                    var lobby = await ReadBase(raid);
-                    if (ct.IsCancellationRequested || live) return;
-                    if (lobby != null && lobby.Length > Layout.RaidPlayerCount && lobby[Layout.RaidState] == (byte)RaidState.Lobby)
-                        LobbyChanged?.Invoke(lobby[Layout.RaidPlayerCount], lobby[Layout.RaidRules + 1], lobby[Layout.RaidMode] != 0);
-                    else if (lobby == null) LobbyChanged?.Invoke(-1, 0, false); // delegated: starting
+                    try
+                    {
+                        var (lobby, delegated) = await ReadRaidBase(raid);
+                        if (ct.IsCancellationRequested || live || finished) return;
+                        if (ValidRaid(lobby) && lobby[Layout.RaidState] >= (byte)RaidState.Ended)
+                        {
+                            CloseLobby((RaidState)lobby[Layout.RaidState]);
+                            return;
+                        }
+                        if (ValidRaid(lobby) && lobby[Layout.RaidState] == (byte)RaidState.Lobby)
+                            LobbyChanged?.Invoke(lobby[Layout.RaidPlayerCount], lobby[Layout.RaidRules + 1], lobby[Layout.RaidMode] != 0);
+                        else if (delegated || ValidRaid(lobby)) LobbyChanged?.Invoke(-1, 0, false);
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception) { /* Retry a failed lobby poll. The rollup feed drives the raid. */ }
                     await UniTask.Delay(1500, cancellationToken: ct);
                 }
             }
             catch (OperationCanceledException) { }
-            catch (Exception) { /* Best-effort readout. The rollup feed drives the raid. */ }
+        }
+
+        async UniTask<(byte[] State, bool Delegated)> ReadRaidBase(PublicKey key)
+        {
+            var result = await baseRpc.GetAccountInfoAsync(key, Commitment.Confirmed);
+            if (!result.WasSuccessful) throw new InvalidOperationException("Unable to check the devnet raid. Try again.");
+            var account = result.Result?.Value;
+            return (account?.Owner == Ids.Game.Key && account.Data?.Count > 0
+                ? Convert.FromBase64String(account.Data[0]) : null, account?.Owner == DelegationProgram);
+        }
+
+        void CloseLobby(RaidState phase)
+        {
+            finished = true;
+            CloseSocket().Forget();
+            LobbyClosed?.Invoke(phase == RaidState.Cancelled
+                ? $"Raid #{RaidId} was cancelled. Choose another raid."
+                : $"Raid #{RaidId} has ended. Choose another raid.");
         }
 
         async UniTask<byte[]> ReadBase(PublicKey key)
@@ -371,6 +410,11 @@ namespace DeadDrop.Chain
                 if (state.Length < Layout.RaidDoors + 10) return;
                 var phase = (RaidState)state[Layout.RaidState];
                 if (phase < RaidState.Live) return;
+                if (!live && phase > RaidState.Live)
+                {
+                    CloseLobby(phase);
+                    return;
+                }
                 uint tick = Layout.U32(state, Layout.RaidTick);
                 if (tick < latestTick) return;
                 slots[key.Key] = slot;

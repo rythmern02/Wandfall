@@ -1,6 +1,6 @@
 # Dead Drop: status and where to continue
 
-**Last updated:** 26 Nov 2026, handoff and devnet state checked. Phase 4 bots / private lobbies / spectating (D18), Phase 3 game feel (D17), original spells and the Veil Scholar (D16) are in source. Keep this file current at the end of every work session.
+**Last updated:** 27 Nov 2026, Moonroot visual polish, requeue and lobby fixes, live Unity regression raid, and Android emulator checks. Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -8,7 +8,7 @@
 | Phase | State |
 |---|---|
 | 0. Risk spikes | ✅ All 6 passed. Spikes 4 and 5 passed in the Android emulator (MWA connect + sign; 1 approval → 50/50 session-signed inputs). **One real phone / Seeker check still owed** |
-| 1. Programs | ✅ Done. Both programs on devnet. Of 22 raids created, 19 settled, 1 was cancelled, and 2 were empty lobbies at the 26 Nov check |
+| 1. Programs | ✅ Done. Both programs on devnet. The 26 Nov playtest resumed and settled raid #21 |
 | 2. Unity client | ✅ Core raid loop complete. Movement, combat, the private bag, doors, storm, Collector, kill feed, extraction and settlement are wired. In devnet raid #14 two Unity sessions traded hits, and the surviving Warden extracted the relic and received the recorded payout |
 | 3. Game feel | 🟡 Built and checked in Play Mode with injected raid states: screen shake, hit marker, damage numbers, ELIMINATED popup, red screen edge (damage + Collector lock-on), haptics, footsteps (walk 4 m / sprint 20 m), extraction ring, 3 s kill-cam, results + RAID AGAIN. Collector heartbeat already scaled with distance. **Not yet felt in a live 2-player devnet raid or on a phone (haptics)** |
 | 4. Bots, private lobbies, spectating | 🟡 `keeper/host.ts`: Free Play fills seats with 3 skill levels of bots after 15 s (raids #15, #16); private lobbies with code, link and QR (raid #17). Unity: BOT nameplates, JOIN CODE, WATCH RAID, `?raid=` / `?watch=` links, spectator follow and overview, watcher results. Watching verified live on devnet in the Editor. **Not yet:** spectate-after-death in a live raid, the browser-wallet join on WebGL, Android deep-link intent filter |
@@ -26,7 +26,7 @@
 ## Next steps, in order
 
 0. **Drop in your ElevenLabs voice clips** for Torpora, Mortis Verbum and Custos Lucis (`client/Assets/DeadDrop/Data/Spells/Voice/`, see D16), then run **Dead Drop → Generate Moonroot Grove**.
-1. **Play a real Free Play raid against bots:** run `npx tsx keeper/host.ts`, tap PLAY FREE RAID (WebGL or Android), and die once to check kill-cam → spectate. Try a private lobby with two devices (`--private`).
+1. **Check a live elimination:** host Free Play with `npx tsx keeper/host.ts` and verify kill-cam into spectating after another Warden eliminates the player. Try a private lobby with two devices (`--private`).
 2. **Finish Phase 3:** a live 2-player devnet raid with the new feel (`npx tsx keeper/unity.ts`), haptics on a real Android phone, then tune shake/flash strength from playtests. Include randomized dual-slot spell swaps and each consumable in playtest coverage.
 3. Roll out Ward with compatible authoritative state and tests, then connect cosmetic-only rewards to confirmed extraction.
 4. Test Android on a real phone / Seeker, including Mobile Wallet Adapter identity. Verify a browser-wallet join on the WebGL build.
@@ -45,7 +45,7 @@
 | Free Play reserve | 1,300 test tokens before raid #9 (100 per raid + rollover) |
 | Private ER (TEE) | `https://devnet-tee.magicblock.app`, validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` |
 | Deploy / payer wallet | `~/.config/solana/civitas-deployer.json` (`Pga9oB2E…`), ~8.30 devnet SOL. Upgrade authority for both programs |
-| Raids on devnet | On 26 Nov, #0–#5, #7–#17, #19 and #20 were settled. #6 was cancelled. #18 and #21 were empty lobbies. Early records in `docs/raids/`; Unity raid evidence below |
+| Raids on devnet | On 26 Nov, #0–#5, #7–#17, and #19–#21 were settled. #6 was cancelled. #18 was an empty lobby. Early records in `docs/raids/`; Unity raid evidence below |
 
 ### Code
 - `programs/dead_drop_game/src/sim.rs`: every game rule as pure functions (the tests drive these). `lib.rs`: instructions. `contexts.rs`: accounts. `state.rs`: `Rules` (all tunables) + accounts. `map_data.rs`: generated.
@@ -82,7 +82,8 @@
 
 ## How to build and run
 
-The latest local [WebGL build](http://127.0.0.1:8789/WebGL/) is in `client/Builds/WebGL/`.
+The latest local [WebGL build](http://127.0.0.1:8789/MoonrootPolishWebGL/) is in `client/Builds/MoonrootPolishWebGL/`.
+The matching Android playtest APK is at `client/Builds/Android/DeadDrop-Polish.apk`.
 **Practice Spells** is the offline mode. **Play Free Raid** needs a running host and an open devnet
 lobby. From the repo root, run `cd tools && npx tsx keeper/host.ts` and leave it running.
 One player can join with a funded devnet wallet and bots fill the open seats after about 15 seconds.
@@ -149,10 +150,14 @@ unity command console status --project-path client          # compile / console 
 - Devnet raid #12 confirmed the Unity door toggle and settled without an extraction. In #13 the controlled test route stalled and settled without a payout.
 - Devnet raid #14 used the existing private settings for a controlled test with a slower storm and the Collector disabled. Two independent Unity session clients in the Editor handled combat, while a test driver guided movement. Unity opened a relic, dropped it and recovered it via the context action. The second client reduced the first Warden from 100 HP to 80. The first observed the remote cast and eliminated the second with Spark Wand at tick 614, which appeared in the live kill feed. Extraction started at tick 1804 and settled with mask 1. The loot value, payout account field and recipient token balance increase all matched at 3,699,226 base units (3.699226 devnet test tokens). This was a controlled private test, not a browser-wallet or open Free Play payout test.
 - All 22 Rust release tests passed, including the 10,000-raid loot-conservation test. Two diagnostics remain ignored.
+- 26 Nov regression pass: the new bronze moon dial, approach stones, and night sky rendered in Unity. Offline practice rendered the Veil Scholar and confirmed both offensive spells and single-use Custos Lucis. Controlled Unity snapshots verified kill-cam into spectating, spectate into results, requeue with a counter-zero snapshot, release of old avatars, cancelled-lobby recovery, and extraction results when the final raid snapshot arrives before the player snapshot.
+- The 26 Nov WebGL build was 34.6 MB and built in 210 s with zero build errors. Chrome entered **Practice Spells** and rendered the new hollow entrance with the Veil Scholar.
+- The 27 Nov Android APK was 58.9 MB and built in 49 s with zero build errors. The emulator opened **Practice Spells**, selected Mortis Verbum, cast it with touch, and showed the Custos Lucis countdown and spent state. The Android player bypasses camera post-processing and shades fern leaves separately to correct emulator washout. A real-device check is pending.
+- Devnet raid #21: the updated host resumed its existing four-seat lobby. One Unity player joined through Play Free Raid using a disposable Editor signer. Three bots filled the seats, and the raid went live 31.9 s after the first join. Unity received bot state and confirmed movement. A separate public watcher received player state without a bag subscription. The raid settled at tick 4800 and Unity showed results. The player survived, so post-death spectating was checked with controlled snapshots.
 - Phase 2 local WebGL preview: 30.8 MB in 185 s with Unity's Build Times profile for the local build. Open `http://127.0.0.1:8789/PhaseTwoWebGL/` and choose **Practice Spells** for offline play. The live combat and payout verification used the Unity Editor.
 - Moonroot spellbook WebGL preview: 30.8 MB, built in 184 s. Chrome opened **Practice Spells** in Moonroot Grove and accepted keyboard spell selection. All four sounds were checked in the Unity Editor. The local browser entry is `http://127.0.0.1:8789/SpellbookWebGL/`.
-- Earlier Moonroot Grove WebGL preview: 30.7 MB, built in 189 s and opened in Chrome. Open `http://127.0.0.1:8789/MoonrootWebGL/` and choose **Practice Spells**. The existing Android APK predates the forest.
-- Earlier Veil Warden WebGL preview: 30.1 MB, built in 177 s. Open `http://127.0.0.1:8789/WizardWebGL/` and pick **Practice Spells**. Chrome loaded the wizard and practice HUD. Unity Play Mode verified walk, sprint, right strafe, idle, the Spark effect, and Ward expiry with the charge spent. The Android APK still contains the earlier operator blockout.
+- Earlier Moonroot Grove WebGL preview: 30.7 MB, built in 189 s and opened in Chrome. Open `http://127.0.0.1:8789/MoonrootWebGL/` and choose **Practice Spells**.
+- Earlier Veil Warden WebGL preview: 30.1 MB, built in 177 s. Open `http://127.0.0.1:8789/WizardWebGL/` and pick **Practice Spells**. Chrome loaded the wizard and practice HUD. Unity Play Mode verified walk, sprint, right strafe, idle, the Spark effect, and Ward expiry with the charge spent.
 - Warehouse WebGL build: 22.8 MB of compressed player files, 225 s for the final build. Entry: `client/Builds/WebGL/index.html`. Serve it over HTTP, for example `python3 -m http.server 8789 --bind 127.0.0.1 --directory client/Builds` and open `http://127.0.0.1:8789/WebGL/`. Chrome rendered the Warehouse and entered practice. Browser-wallet multiplayer remains unverified.
 
 ## Gotchas learned the hard way

@@ -121,6 +121,8 @@ namespace DeadDrop.Gameplay
 
             public void Cast(SpellKind spell) => gesture.Cast(spell);
 
+            public void Release() => Destroy(root.gameObject);
+
             /// Floating name over a remote Warden; bots are tagged BOT (PRD F17).
             public void Label(string text, bool bot)
             {
@@ -234,6 +236,13 @@ namespace DeadDrop.Gameplay
         void Start()
         {
             Application.targetFrameRate = 60;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // The Android emulator washes out the grove when the camera runs the full volume stack.
+            var camera = Camera.main;
+            if (camera != null && camera.TryGetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(
+                out var cameraData))
+                cameraData.renderPostProcessing = false;
+#endif
             overlay = new RaidOverlay(transform, map, JoinRaid, StartPreview, Cast, CastWard, SelectSpell, Interact,
                 SelectItem, () => ApplyBagItem(false), () => ApplyBagItem(true), () => Focus(false));
             spellEffects = new SpellEffects(transform, spellLight, spellSounds);
@@ -290,6 +299,7 @@ namespace DeadDrop.Gameplay
             net.BagChanged += OnBag;
             net.LogChanged += state => killLog = state;
             net.LobbyChanged += OnLobby;
+            net.LobbyClosed += OnLobbyClosed;
             JoinAsync(code, watch).Forget();
         }
 
@@ -326,6 +336,8 @@ namespace DeadDrop.Gameplay
                 overlay.SetBusy(true);
                 bool escaped = extracted || (casterState != null && state.Length > Layout.RaidExtractedMask &&
                     (state[Layout.RaidExtractedMask] & (1 << casterState[Layout.PlayerIndex])) != 0);
+                extracted = escaped;
+                raidState = state;
                 overlay.SetStatus(escaped ? "EXTRACTED  /  RAID COMPLETE" : "RAID COMPLETE");
                 Cursor.lockState = CursorLockMode.None;
                 EndSpectatorView();
