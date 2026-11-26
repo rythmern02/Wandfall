@@ -1,6 +1,6 @@
 # Dead Drop: status and where to continue
 
-**Last updated:** 22 Nov 2026, Phase 4 bots / private lobbies / spectating (D18), Phase 3 game feel (D17), original spells and the Veil Scholar (D16). Keep this file current at the end of every work session.
+**Last updated:** 26 Nov 2026, handoff and devnet state checked. Phase 4 bots / private lobbies / spectating (D18), Phase 3 game feel (D17), original spells and the Veil Scholar (D16) are in source. Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -8,7 +8,7 @@
 | Phase | State |
 |---|---|
 | 0. Risk spikes | ✅ All 6 passed. Spikes 4 and 5 passed in the Android emulator (MWA connect + sign; 1 approval → 50/50 session-signed inputs). **One real phone / Seeker check still owed** |
-| 1. Programs | ✅ Done. Both programs on devnet; 15 raids run (14 settled end to end, 1 empty lobby cancelled) |
+| 1. Programs | ✅ Done. Both programs on devnet. Of 22 raids created, 19 settled, 1 was cancelled, and 2 were empty lobbies at the 26 Nov check |
 | 2. Unity client | ✅ Core raid loop complete. Movement, combat, the private bag, doors, storm, Collector, kill feed, extraction and settlement are wired. In devnet raid #14 two Unity sessions traded hits, and the surviving Warden extracted the relic and received the recorded payout |
 | 3. Game feel | 🟡 Built and checked in Play Mode with injected raid states: screen shake, hit marker, damage numbers, ELIMINATED popup, red screen edge (damage + Collector lock-on), haptics, footsteps (walk 4 m / sprint 20 m), extraction ring, 3 s kill-cam, results + RAID AGAIN. Collector heartbeat already scaled with distance. **Not yet felt in a live 2-player devnet raid or on a phone (haptics)** |
 | 4. Bots, private lobbies, spectating | 🟡 `keeper/host.ts`: Free Play fills seats with 3 skill levels of bots after 15 s (raids #15, #16); private lobbies with code, link and QR (raid #17). Unity: BOT nameplates, JOIN CODE, WATCH RAID, `?raid=` / `?watch=` links, spectator follow and overview, watcher results. Watching verified live on devnet in the Editor. **Not yet:** spectate-after-death in a live raid, the browser-wallet join on WebGL, Android deep-link intent filter |
@@ -40,12 +40,12 @@
 |---|---|
 | Game program | `EjcVLx5o2pDQVEmjhXnZoGvgsXTJcQcsntXy8KQmHCPi` (`programs/dead_drop_game`) |
 | Vault program | `GHoNCjGn2vz6DxcB4UAFJi1NgoV8ovPZDvf26gtwvpiC` (`programs/dead_drop_vault`) |
-| Config PDA | `Dk7oYsMaKcvfTRc7pSV7Sc99GVJkVCxjUqCCydb3L7S9` (PRD default rules, `raidsCreated` = 15) |
+| Config PDA | `Dk7oYsMaKcvfTRc7pSV7Sc99GVJkVCxjUqCCydb3L7S9` (PRD default rules, `raidsCreated` = 22 on 26 Nov) |
 | Vault state / test token mint | `7JW2HifK…` / `CHpF6UpGtznbBF3xVhmYDJ7SUuKH3jBGjv8KVKAAG4x7` (faucet: 1,000 tokens per 60 s) |
 | Free Play reserve | 1,300 test tokens before raid #9 (100 per raid + rollover) |
 | Private ER (TEE) | `https://devnet-tee.magicblock.app`, validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` |
 | Deploy / payer wallet | `~/.config/solana/civitas-deployer.json` (`Pga9oB2E…`), ~8.30 devnet SOL. Upgrade authority for both programs |
-| Raids on devnet | #0–#5 and #7–#14 settled; #6 cancelled. Early records in `docs/raids/`; Unity raid evidence below |
+| Raids on devnet | On 26 Nov, #0–#5, #7–#17, #19 and #20 were settled. #6 was cancelled. #18 and #21 were empty lobbies. Early records in `docs/raids/`; Unity raid evidence below |
 
 ### Code
 - `programs/dead_drop_game/src/sim.rs`: every game rule as pure functions (the tests drive these). `lib.rs`: instructions. `contexts.rs`: accounts. `state.rs`: `Rules` (all tunables) + accounts. `map_data.rs`: generated.
@@ -82,11 +82,15 @@
 
 ## How to build and run
 
-**Practice Spells** works offline in the local [Phase 2 browser preview](http://127.0.0.1:8789/PhaseTwoWebGL/).
-**Play Free Raid** needs an open devnet lobby. If it says **No open Free Play raid**, run
-`cd tools && npx tsx keeper/unity.ts` from the repo root. Have two players join using separate
-funded devnet wallets and keep the keeper running until the raid settles. WebGL wallet joining
-still needs a live test.
+The latest local [WebGL build](http://127.0.0.1:8789/WebGL/) is in `client/Builds/WebGL/`.
+**Practice Spells** is the offline mode. **Play Free Raid** needs a running host and an open devnet
+lobby. From the repo root, run `cd tools && npx tsx keeper/host.ts` and leave it running.
+One player can join with a funded devnet wallet and bots fill the open seats after about 15 seconds.
+The recorded tests reached live play in 31–34 seconds after the first join.
+
+For private play, use `keeper/host.ts --private` and the app's **Join Code** or **Watch Raid** buttons.
+Use `--web <reachable-build-url>` for QR codes meant for other devices. WebGL wallet joining still
+needs a live test.
 
 ```bash
 # programs: use Anchor CLI 1.0.2 (the Homebrew `anchor` 0.32.1 misreports program IDs)

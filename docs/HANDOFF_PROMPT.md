@@ -8,13 +8,14 @@ Copy everything below the line into Codex (or any coding agent) opened at the re
 You are the lead engineer on **Dead Drop**, a mobile extraction battle royale on Solana built on
 MagicBlock, for MagicBlock's **Solana Blitz** (Entertainment Finance theme). Release **R0** from the PRD.
 Phases 0–2 are complete. Devnet raid #14 verified two-client combat and a full Unity relic-to-payout
-run. Continue with Phase 3 game feel and use `docs/STATUS.md` for the current scope and test evidence.
+run. Phase 3 game feel and Phase 4 hosting, bots, and spectating are implemented with live checks
+still pending. Use `docs/STATUS.md` for the playtest order and evidence.
 
 ## Read first, in this order (all in the repo)
 
 1. `docs/STATUS.md`: **where we are, next steps, every address, commands, gotchas.** Your starting point.
-2. `docs/decisions.md`: D1–D12. These override the PRD where they conflict (especially D4: one Private
-   rollup; D12: 3D third-person like Free Fire, stylised semi-realistic).
+2. `docs/decisions.md`: D1–D18. These override the PRD where they conflict. D16 covers the Veil Scholar
+   and original spells, D17 covers game feel, and D18 covers lobbies and spectating.
 3. `docs/prd.md`: what to build (its numbers and rules win, except where a decision overrides them).
 4. `docs/architecture.md`: accounts, visibility, lifecycle.
 5. `docs/spikes.md`: measured results and the problems already solved.
@@ -56,11 +57,15 @@ Each must be true, visible in the demo and explained in the README:
 
 ## Play the current build
 
-- **Practice Spells** works offline in the local Phase 2 preview at
-  `http://127.0.0.1:8789/PhaseTwoWebGL/`.
-- **Play Free Raid** joins an open devnet lobby with room for another player. Run
-  `cd tools && npx tsx keeper/unity.ts` to open a two-player test lobby. Once two players join,
-  the keeper starts the raid and later settles it. Keep it running throughout the raid.
+- **Practice Spells** is the offline mode. The newest local build is at
+  `http://127.0.0.1:8789/WebGL/`.
+- **Play Free Raid** joins an open devnet lobby. Run `cd tools && npx tsx keeper/host.ts` to host
+  Free Play. Once the first player joins, bots fill empty seats after about 15 seconds. The host
+  starts and settles the raid, then opens the next lobby. Keep the host running.
+- Add `--private` for **Join Code** and **Watch Raid** links. For a second device, pass
+  `--web <reachable-build-url>` so the QR code points to a URL that device can open.
+- Next, test the new game feel with two live players, verify kill-cam into spectating after a real
+  elimination, and verify wallet joining from WebGL and haptics on a real Android device.
 
 ## Phase 2 regression checks
 
@@ -87,8 +92,8 @@ Use these checks when changing the Phase 2 client:
    two snapshots); reconcile when the confirmed position differs by more than 0.3 m; if the connection
    drops for more than 3 s, your character stands still.
 5. **Lobby flow:** Play → Free Play lobby → one wallet approval (session token V2 + `join_raid` in one tx)
-   → wait for Live → raid. A keeper must lock and move the raid to the TEE. `tools/sdk` `lockToLive()`
-   does it today; for the client, run `tools/keeper` or add a small keeper service.
+   → wait for Live → raid. The host runs lock, delegation, private setup, and settlement through the
+   existing keeper and SDK.
 6. **Multiplayer and browser:** raid #8 verified movement between the Android emulator and Unity Editor.
    Raid #14 verified combat and the relic payout with two Unity sessions in the Editor. Use
    `BuildWebGLCli` to build WebGL and verify **Practice Spells** in Chrome. Browser-wallet multiplayer
