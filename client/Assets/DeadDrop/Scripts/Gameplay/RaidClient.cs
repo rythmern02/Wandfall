@@ -21,6 +21,7 @@ namespace DeadDrop.Gameplay
         [SerializeField] Material spellLight;
 
         [SerializeField] AudioClip[] spellSounds;
+        Light lobbyPortraitLight;
 
         static readonly float[] PracticeRanges = { 12, 6, 18 };
         static readonly float[] PracticeCooldowns = { .35f, 1f, .15f };
@@ -251,6 +252,12 @@ namespace DeadDrop.Gameplay
             overlay.BindSpectator(() => CycleSpectate(-1), () => CycleSpectate(1), SpectateOverview, LeaveSpectating);
             hazardEffects = new RaidHazardEffects(transform, map, spellLight);
             local = new Actor(operatorModel, operatorController, transform, true);
+            lobbyPortraitLight = new GameObject("Warden portrait light").AddComponent<Light>();
+            lobbyPortraitLight.transform.SetParent(transform, false);
+            lobbyPortraitLight.type = LightType.Point;
+            lobbyPortraitLight.color = new Color32(156, 186, 255, 255);
+            lobbyPortraitLight.range = 3.3f;
+            lobbyPortraitLight.intensity = 1.25f;
             position = map.PreviewSpawn;
             PlaceLocal(position, true);
             ReadLaunchLink(Application.absoluteURL);
@@ -847,6 +854,11 @@ namespace DeadDrop.Gameplay
             bool lobby = !Playing;
             if (teleport)
             {
+                if (lobbyPortraitLight != null)
+                {
+                    lobbyPortraitLight.enabled = lobby;
+                    if (lobby) lobbyPortraitLight.transform.position = world + new Vector3(-1.3f, 2.05f, .46f);
+                }
                 var shoulder = rig.GetComponent<CinemachineThirdPersonFollow>();
                 shoulder.CameraDistance = lobby ? 2.62f : 3.35f;
                 shoulder.CameraSide = lobby ? 0 : 1;

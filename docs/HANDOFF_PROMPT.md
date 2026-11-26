@@ -58,8 +58,8 @@ Each must be true, visible in the demo and explained in the README:
 ## Play the current build
 
 - **Practice Spells** is the offline mode. The newest local build is at
-  `http://127.0.0.1:8789/MoonrootPolishWebGL/`.
-- The Android playtest APK is at `client/Builds/Android/DeadDrop-Polish.apk`.
+  `http://127.0.0.1:8789/VeilReferenceWebGL/`.
+- The Android playtest APK is at `client/Builds/Android/DeadDrop-VeilReference.apk`.
 - **Play Free Raid** joins an open devnet lobby. Run `cd tools && npx tsx keeper/host.ts` to host
   Free Play. Once the first player joins, bots fill empty seats after about 15 seconds. The host
   starts and settles the raid, then opens the next lobby. Keep the host running.

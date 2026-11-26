@@ -4,6 +4,10 @@ The Warehouse geometry, marker meshes, materials, and interface are authored in 
 
 Unity provides the built-in cube mesh, runtime font, and Universal Render Pipeline shaders as part of the editor and player.
 
+The lobby uses **Cinzel** by The Cinzel Project Authors under the SIL Open Font License 1.1.
+The license travels with the font in `Assets/DeadDrop/Resources/Cinzel-OFL.txt`.
+[Font and license](https://github.com/google/fonts/tree/main/ofl/cinzel)
+
 
 ## Poly Haven materials
 

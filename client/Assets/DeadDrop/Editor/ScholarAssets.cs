@@ -119,7 +119,7 @@ namespace DeadDrop.EditorTools
         {
             string tex = Directory + "Textures/";
             Fabric(importer, "Midnight Twill", new Color32(14, 16, 30, 255), .18f, 0, doubleSided: true);
-            Fabric(importer, "Silver Lining", new Color32(150, 158, 176, 255), .62f, .75f, doubleSided: true);
+            Fabric(importer, "Silver Lining", new Color32(185, 144, 93, 255), .62f, .75f, doubleSided: true);
             Fabric(importer, "Charcoal Knit", new Color32(38, 40, 46, 255), .1f, 0);
             Fabric(importer, "White Cotton", new Color32(226, 228, 230, 255), .28f, 0, doubleSided: true);
             Fabric(importer, "Grey Flannel", new Color32(32, 33, 40, 255), .14f, 0);

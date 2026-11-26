@@ -159,7 +159,7 @@ def material(name, color, roughness=.8, metallic=0.0, emission=None):
 
 MAT = {
     "robe": material("Midnight Twill", (.012, .014, .028, 1), .86),
-    "lining": material("Silver Lining", (.36, .39, .46, 1), .34, .75),
+    "lining": material("Silver Lining", (.48, .32, .17, 1), .34, .75),
     "sweater": material("Charcoal Knit", (.05, .052, .06, 1), .95),
     "shirt": material("White Cotton", (.86, .87, .88, 1), .7),
     "trousers": material("Grey Flannel", (.035, .036, .042, 1), .9),
@@ -404,8 +404,32 @@ def open_gap(c, cols):  # leave the front (k near 0) open
 levels = [(1.04, .205, .15), (.92, .225, .165), (.70, .26, .19), (.50, .29, .21), (.36, .305, .22)]
 extra.rings([skirt_ring(z, rx, ry) for z, rx, ry in levels], [skirt_w(z) for z, _, _ in levels], MAT["robe"],
             skip=open_gap)
-extra.rings([skirt_ring(.37, .306, .221), skirt_ring(.355, .307, .222)], [skirt_w(.36)] * 2, MAT["lining"],
+extra.rings([skirt_ring(.39, .301, .219), skirt_ring(.379, .304, .221)], [skirt_w(.38)] * 2, MAT["lining"],
             skip=open_gap)
+extra.rings([skirt_ring(.37, .306, .223), skirt_ring(.355, .307, .224)], [skirt_w(.36)] * 2, MAT["lining"],
+            skip=open_gap)
+
+# The field uniform has a layered mantle and a leather belt over the open robes.
+mantle = [
+    skirt_ring(1.53, .105, .101, .016),
+    skirt_ring(1.47, .220, .128, .022),
+    skirt_ring(1.40, .247, .148, .027),
+    skirt_ring(1.34, .257, .158, .029),
+]
+for row in mantle:
+    for p in row:
+        p.z += abs(p.x) * .055
+mantle_weight = {"spine_03": 1}
+extra.rings(mantle, [mantle_weight] * len(mantle), MAT["robe"], skip=open_gap)
+extra.rings([mantle[-1], [p + Vector((0, 0, -.008)) for p in mantle[-1]]],
+            [mantle_weight] * 2, MAT["lining"], skip=open_gap)
+extra.rings([skirt_ring(1.043, .214, .157), skirt_ring(1.005, .216, .159)],
+            [skirt_w(1.02)] * 2, MAT["shoes"])
+for x, z, dx, dz in [(-.033, 1.006, .066, .006), (-.033, 1.045, .066, .006),
+                     (-.033, 1.012, .006, .033), (.027, 1.012, .006, .033)]:
+    extra.quad(Vector((x, -.136, z)), Vector((x + dx, -.136, z)),
+               Vector((x + dx, -.136, z + dz)), Vector((x, -.136, z + dz)),
+               skirt_w(1.02), MAT["lining"])
 
 # Hood, down: a soft silver-lined cowl draped behind the neck and over the upper back.
 neck_w = {"neck_01": .3, "spine_03": .7}

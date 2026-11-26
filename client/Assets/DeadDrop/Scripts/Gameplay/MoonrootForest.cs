@@ -20,7 +20,7 @@ namespace DeadDrop.Gameplay
         readonly Dictionary<(int x, int z, Material material), Surface> batches = new();
         readonly Material loam, bark, heartwood, moss, fern, tips, canopy, canopyLight, distant,
             stone, bronze, amber, spirit, vine, haze, firefly;
-        readonly Material collectorCloth, collectorBone;
+        readonly Material collectorCloth, collectorBone, bannerCloth, amethyst, wetSlate, violetLeaves;
 
         sealed class Surface
         {
@@ -80,6 +80,11 @@ namespace DeadDrop.Gameplay
             distant = Tint(lit, "Distant canopy", 0x30504e, .16f);
             vine = Tint(lit, "Lianas", 0x474c30, .23f);
             bronze = Tint(lit, "Ritual bronze", 0xae7e52, .59f);
+            bronze.SetFloat("_Metallic", .46f);
+            bannerCloth = Tint(lit, "Veil Academy velvet", 0x282047, .18f, twoSided: true);
+            amethyst = Tint(glow, "Amethyst facets", 0x9856f2, .74f, emission: .65f);
+            wetSlate = Tint(lit, "Rain-dark slate", 0x4c566a, .78f);
+            violetLeaves = Tint(lit, "Moonviolet petals", 0x534183, .2f, twoSided: true);
             amber = Tint(glow, "Lantern flame", 0xffae59, .34f, twoSided: true, emission: 3.0f);
             spirit = Tint(glow, "Moonroot light", 0x6cfff0, .48f, twoSided: true, emission: 2.3f);
             collectorCloth = Tint(lit, "Collector veil", 0x38404a, .19f, twoSided: true);
@@ -177,7 +182,7 @@ namespace DeadDrop.Gameplay
         void MarkHollowApproach()
         {
             Vector3 centre = HollowCentre;
-            Vector3 crest = centre + new Vector3(-1.92f, 3.55f, 0);
+            Vector3 crest = centre + new Vector3(-1.99f, 3.78f, 0);
             var frame = Batch(crest, bronze);
             var enamel = Batch(crest, spirit);
             Vector3 horizontal = Vector3.forward;
@@ -186,6 +191,7 @@ namespace DeadDrop.Gameplay
             // A bronze moon dial above the western aperture keeps the grove's landmark legible.
             RingBand(frame, crest, horizontal, vertical, .71f, .78f, 0, Mathf.PI * 2, 28);
             RingBand(frame, crest, horizontal, vertical, .58f, .61f, 0, Mathf.PI * 2, 28);
+            RingBand(frame, crest, horizontal, vertical, .83f, .85f, 0, Mathf.PI * 2, 36);
             RingBand(enamel, crest - Vector3.right * .012f, horizontal, vertical,
                 .66f, .68f, .22f, 2.92f, 15);
             RingBand(enamel, crest - Vector3.right * .012f, horizontal, vertical,
@@ -199,7 +205,7 @@ namespace DeadDrop.Gameplay
                 var radial = horizontal * Mathf.Cos(angle) + vertical * Mathf.Sin(angle);
                 var tangent = horizontal * -Mathf.Sin(angle) + vertical * Mathf.Cos(angle);
                 Leaf(i % 3 == 0 ? enamel : frame, crest + radial * .51f,
-                    crest + radial * (i % 3 == 0 ? .83f : .65f), tangent * .021f);
+                    crest + radial * (i % 3 == 0 ? .99f : .65f), tangent * .028f);
             }
 
             const int crescentSegments = 18;
@@ -215,17 +221,62 @@ namespace DeadDrop.Gameplay
                 OrnamentQuad(enamel, At(i, false), At(i + 1, false), At(i + 1, true), At(i, true));
             }
 
-            for (int step = 0; step < 7; step++)
+            for (int side = -1; side <= 1; side += 2)
             {
-                var at = centre + new Vector3(-5.35f + step * .62f, .014f, Mathf.Sin(step * 1.1f) * .235f);
-                var stones = Batch(at, stone);
-                Organic(stones, at, new Vector3(.34f, .035f, .55f + .09f * Mathf.Cos(step)), 7, 3);
+                Banner(centre + new Vector3(-2.07f, 3.03f, side * 1.55f));
+                CrystalBed(centre + new Vector3(-3.47f, -.02f, side * 1.74f), 1);
+                CrystalBed(centre + new Vector3(-6.76f, -.02f, side * 1.27f), .75f);
+            }
+
+            for (int step = 0; step < 9; step++)
+            {
+                var at = centre + new Vector3(-6.15f + step * .64f, .022f, Mathf.Sin(step * 1.1f) * .18f);
+                var stones = Batch(at, wetSlate);
+                Organic(stones, at, new Vector3(.36f, .048f, .61f + .12f * Mathf.Cos(step)), 8, 3);
                 if (step % 2 == 1)
                 {
                     var ink = Batch(at, bronze);
                     Vector3 inset = at + Vector3.up * .043f;
                     Leaf(ink, inset - Vector3.forward * .25f, inset + Vector3.forward * .25f, Vector3.right * .027f);
                 }
+            }
+        }
+
+        void Banner(Vector3 at)
+        {
+            var cloth = Batch(at, bannerCloth);
+            var gold = Batch(at, bronze);
+            Vector3 Corner(float y, float z) => at + new Vector3(.024f * Mathf.Cos(z * 13), y, z);
+            const float width = .285f;
+            for (int col = 0; col < 8; col++)
+            {
+                float a = Mathf.Lerp(-width, width, col / 8f);
+                float b = Mathf.Lerp(-width, width, (col + 1) / 8f);
+                float hemA = -1.19f + Mathf.Abs(a) * .72f;
+                float hemB = -1.19f + Mathf.Abs(b) * .72f;
+                OrnamentQuad(cloth, Corner(0, a), Corner(0, b), Corner(hemB, b), Corner(hemA, a));
+                OrnamentQuad(gold, Corner(hemA + .027f, a) - Vector3.right * .003f,
+                    Corner(hemB + .027f, b) - Vector3.right * .003f,
+                    Corner(hemB, b) - Vector3.right * .003f, Corner(hemA, a) - Vector3.right * .003f);
+            }
+            Tube(gold, new[] { at - Vector3.forward * .36f, at + Vector3.forward * .36f },
+                new[] { .026f, .026f }, 8, 0);
+            RingBand(gold, at + new Vector3(-.035f, -.40f, 0), Vector3.forward, Vector3.up,
+                .095f, .125f, .68f, 5.60f, 20);
+        }
+
+        void CrystalBed(Vector3 at, float scale)
+        {
+            var gems = Batch(at, amethyst);
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = i * 2.39996f;
+                var radial = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                float height = scale * (.53f - i * .073f);
+                var start = at + radial * (.07f * i * scale);
+                var end = start + Vector3.up * height + radial * (height * .42f);
+                Tube(gems, new[] { start, Vector3.Lerp(start, end, .72f), end },
+                    new[] { height * .19f, height * .17f, .008f }, 6, 0);
             }
         }
 
@@ -368,8 +419,8 @@ namespace DeadDrop.Gameplay
                 Lantern(c + new Vector3(2.12f, 0, side * 1.58f), .92f, false);
             }
             Seal(c + Vector3.up * .017f, .91f, spirit, 12);
-            LightAt(c + new Vector3(-.16f, 2.82f, 0), new Color32(255, 166, 92, 255), 6.2f, 2.8f);
-            LightAt(c + new Vector3(-2.2f, 1.43f, 0), new Color32(255, 153, 82, 255), 5.6f, 1.5f);
+            LightAt(c + new Vector3(-.16f, 2.82f, 0), new Color32(255, 166, 92, 255), 6.2f, 3.35f);
+            LightAt(c + new Vector3(-2.2f, 1.84f, 0), new Color32(255, 153, 82, 255), 5.6f, 2.15f);
             LightAt(c + new Vector3(.12f, .59f, .55f), new Color32(102, 244, 232, 255), 3.15f, .68f);
         }
 
@@ -391,6 +442,8 @@ namespace DeadDrop.Gameplay
                 if (rng.NextDouble() < chance * .44f) Fern(p, Range(.36f, .98f));
                 if (rng.NextDouble() < chance * .095f)
                     Organic(Batch(p, moss), p, new Vector3(Range(.16f, .44f), Range(.04f, .16f), Range(.14f, .44f)), 7, 3);
+                if (chance > .62f && (x * 37 + y * 19) % 13 == 0)
+                    Moonviolets(p);
             }
 
             var landmarks = new[] { new Vector3(17.3f, 0, -30.45f), new Vector3(19f, 0, -34.7f),
@@ -412,6 +465,18 @@ namespace DeadDrop.Gameplay
             Fern(new Vector3(18.73f, 0, -30.79f), 1.23f);
             Fern(new Vector3(21.21f, 0, -34.24f), 1.18f);
             Fern(new Vector3(22.22f, 0, -30.27f), 1.07f);
+        }
+
+        void Moonviolets(Vector3 point)
+        {
+            var petals = Batch(point, violetLeaves);
+            for (int i = 0; i < 7; i++)
+            {
+                float angle = 2.39996f * i + point.x;
+                var radial = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                Vector3 bud = point + radial * (.07f + .022f * i) + Vector3.up * (.18f + .016f * i);
+                Leaf(petals, point + radial * .04f, bud, Vector3.Cross(radial, Vector3.up) * .027f);
+            }
         }
 
         void Fern(Vector3 p, float height)

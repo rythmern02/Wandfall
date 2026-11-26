@@ -10,6 +10,9 @@ namespace DeadDrop.Gameplay
         static readonly Color Ink = new Color32(13, 24, 28, 235);
         static readonly Color White = new Color32(231, 237, 229, 255);
         static readonly Color Accent = new Color32(237, 200, 122, 255);
+        static readonly Color LobbyInk = new Color32(8, 15, 32, 210);
+        static readonly Color LobbySlate = new Color32(17, 28, 48, 245);
+        static readonly Color LobbyLine = new Color32(138, 157, 188, 195);
 
         readonly RectTransform lobby, hud, stick, root;
         RectTransform spectator;
@@ -33,6 +36,7 @@ namespace DeadDrop.Gameplay
         readonly UnityEngine.UI.Button[] spells = new UnityEngine.UI.Button[SpellCatalog.SelectableCount];
         readonly UnityEngine.UI.Text[] spellKeys = new UnityEngine.UI.Text[SpellCatalog.SelectableCount];
         readonly Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        readonly Font titleFont = Resources.Load<Font>("Cinzel");
 
         public RaidOverlay(Transform parent, WarehouseMap map, Action join, Action preview, Action cast, Action ward,
             Action<int> selectSpell, Action interact, Action<int> selectItem, Action use, Action drop, Action reload)
@@ -60,14 +64,22 @@ namespace DeadDrop.Gameplay
             status.rectTransform.offsetMin = new Vector2(18, 0);
 
             lobby = Panel(canvas, "Lobby", new Vector2(0, .5f), new Vector2(0, .5f),
-                new Vector2(24, 180), new Vector2(425, -262), Ink);
+                new Vector2(24, 196), new Vector2(425, -246), LobbyInk);
             var eyebrow = LabelAt(lobby, "VEIL WARDEN", 18, Accent, 22, -22, 350, 28);
+            eyebrow.font = titleFont != null ? titleFont : font;
             eyebrow.fontStyle = FontStyle.Bold;
-            var heading = LabelAt(lobby, "DEAD DROP", 54, White, 20, -51, 375, 72);
+            var heading = LabelAt(lobby, "DEAD DROP", 50, new Color32(235, 241, 255, 255), 20, -49, 375, 76);
+            heading.font = eyebrow.font;
             heading.fontStyle = FontStyle.Bold;
-            play = Button(lobby, "PLAY FREE RAID", 21, -142, 357, 54, Accent, Ink, join);
-            practice = Button(lobby, "PRACTICE SPELLS", 21, -207, 357, 51,
-                new Color32(43, 65, 68, 255), White, preview);
+            heading.verticalOverflow = VerticalWrapMode.Overflow;
+            var headingShadow = heading.gameObject.AddComponent<UnityEngine.UI.Shadow>();
+            headingShadow.effectColor = new Color32(26, 46, 96, 210);
+            headingShadow.effectDistance = new Vector2(2, -2);
+            Panel(lobby, "Gold divider", new Vector2(0, 1), new Vector2(0, 1),
+                new Vector2(22, -125), new Vector2(378, -126), new Color32(152, 112, 61, 185));
+            play = Button(lobby, "PLAY FREE RAID", 21, -142, 357, 54,
+                new Color32(111, 71, 23, 250), new Color32(255, 234, 179, 255), join);
+            practice = Button(lobby, "PRACTICE SPELLS", 21, -207, 357, 51, LobbySlate, White, preview);
 
             hud = Rect(canvas, "Movement HUD", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             leftDanger = Panel(hud, "Left danger edge", Vector2.zero, new Vector2(0, 1),
@@ -179,7 +191,8 @@ namespace DeadDrop.Gameplay
         {
             var upperLeft = new Vector2(0, 1);
             var field = Panel(lobby, "Join code", upperLeft, upperLeft, new Vector2(21, -272), new Vector2(196, -323),
-                new Color32(30, 44, 48, 255));
+                LobbySlate);
+            Frame(field, LobbyLine);
             field.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
             codeField = field.gameObject.AddComponent<UnityEngine.UI.InputField>();
             var typed = Label(field, "", 22, White, TextAnchor.MiddleCenter);
@@ -189,9 +202,9 @@ namespace DeadDrop.Gameplay
             codeField.placeholder = hint;
             codeField.contentType = UnityEngine.UI.InputField.ContentType.IntegerNumber;
             codeField.characterLimit = 9;
-            joinCode = Button(lobby, "JOIN CODE", 204, -272, 174, 51, new Color32(43, 65, 68, 255), White,
+            joinCode = Button(lobby, "JOIN CODE", 204, -272, 174, 51, LobbySlate, White,
                 () => join(codeField.text.Trim()));
-            watchRaid = Button(lobby, "WATCH RAID", 21, -333, 357, 51, new Color32(28, 40, 44, 255), Accent,
+            watchRaid = Button(lobby, "WATCH RAID", 21, -333, 357, 51, LobbySlate, Accent,
                 () => watch(codeField.text.Trim()));
             lobbyInfo = LabelAt(lobby, "", 15, White, 22, -392, 357, 40);
             lobbyInfo.alignment = TextAnchor.UpperLeft;
@@ -359,8 +372,20 @@ namespace DeadDrop.Gameplay
             var frame = Panel(parent, title, upperLeft, upperLeft,
                 new Vector2(x, y), new Vector2(x + w, y - h), background);
             var button = AddButton(frame, run);
-            Label(frame, title, 20, foreground, TextAnchor.MiddleCenter).fontStyle = FontStyle.Bold;
+            bool lobbyButton = parent == lobby;
+            if (lobbyButton) Frame(frame, title == "PLAY FREE RAID" ? Accent : LobbyLine);
+            var label = Label(frame, title, 20, foreground, TextAnchor.MiddleCenter);
+            if (lobbyButton && titleFont != null) label.font = titleFont;
+            label.fontStyle = FontStyle.Bold;
             return button;
+        }
+
+        static void Frame(RectTransform parent, Color color)
+        {
+            Panel(parent, "Top border", Vector2.up, Vector2.one, new Vector2(0, 0), new Vector2(0, -2), color);
+            Panel(parent, "Bottom border", Vector2.zero, Vector2.right, new Vector2(0, 2), Vector2.zero, color);
+            Panel(parent, "Left border", Vector2.zero, Vector2.up, Vector2.zero, new Vector2(2, 0), color);
+            Panel(parent, "Right border", Vector2.right, Vector2.one, new Vector2(-2, 0), Vector2.zero, color);
         }
 
         static UnityEngine.UI.Button AddButton(RectTransform frame, Action action)

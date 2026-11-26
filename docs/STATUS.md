@@ -1,6 +1,6 @@
 # Dead Drop: status and where to continue
 
-**Last updated:** 27 Nov 2026, Moonroot visual polish, requeue and lobby fixes, live Unity regression raid, and Android emulator checks. Keep this file current at the end of every work session.
+**Last updated:** 27 Nov 2026, Veil Scholar and Moonroot Grove reference art pass. Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -82,8 +82,8 @@
 
 ## How to build and run
 
-The latest local [WebGL build](http://127.0.0.1:8789/MoonrootPolishWebGL/) is in `client/Builds/MoonrootPolishWebGL/`.
-The matching Android playtest APK is at `client/Builds/Android/DeadDrop-Polish.apk`.
+The latest local [WebGL build](http://127.0.0.1:8789/VeilReferenceWebGL/) is in `client/Builds/VeilReferenceWebGL/`.
+The reference art Android playtest APK is at `client/Builds/Android/DeadDrop-VeilReference.apk`.
 **Practice Spells** is the offline mode. **Play Free Raid** needs a running host and an open devnet
 lobby. From the repo root, run `cd tools && npx tsx keeper/host.ts` and leave it running.
 One player can join with a funded devnet wallet and bots fill the open seats after about 15 seconds.
@@ -153,6 +153,9 @@ unity command console status --project-path client          # compile / console 
 - 26 Nov regression pass: the new bronze moon dial, approach stones, and night sky rendered in Unity. Offline practice rendered the Veil Scholar and confirmed both offensive spells and single-use Custos Lucis. Controlled Unity snapshots verified kill-cam into spectating, spectate into results, requeue with a counter-zero snapshot, release of old avatars, cancelled-lobby recovery, and extraction results when the final raid snapshot arrives before the player snapshot.
 - The 26 Nov WebGL build was 34.6 MB and built in 210 s with zero build errors. Chrome entered **Practice Spells** and rendered the new hollow entrance with the Veil Scholar.
 - The 27 Nov Android APK was 58.9 MB and built in 49 s with zero build errors. The emulator opened **Practice Spells**, selected Mortis Verbum, cast it with touch, and showed the Custos Lucis countdown and spent state. The Android player bypasses camera post-processing and shades fern leaves separately to correct emulator washout. A real-device check is pending.
+- The 27 Nov reference art pass added a skinned mantle and belt to the Blender-authored Veil Scholar, bronze trim, amethyst clusters and moonviolets, banners, a larger moon dial, wet slate, warmer lantern bounce, and a Cinzel lobby. Unity Play Mode verified the character controller's four clips and the transition from the lobby to Practice Spells.
+- The reference WebGL build was 34.6 MB and built in 206 s with zero build errors. Chrome loaded Practice Spells and rendered the updated grove.
+- The reference Android APK was 59.0 MB and built in 77 s with zero build errors. The emulator rendered the new scene and entered Practice Spells by touch. A real-device check is pending.
 - Devnet raid #21: the updated host resumed its existing four-seat lobby. One Unity player joined through Play Free Raid using a disposable Editor signer. Three bots filled the seats, and the raid went live 31.9 s after the first join. Unity received bot state and confirmed movement. A separate public watcher received player state without a bag subscription. The raid settled at tick 4800 and Unity showed results. The player survived, so post-death spectating was checked with controlled snapshots.
 - Phase 2 local WebGL preview: 30.8 MB in 185 s with Unity's Build Times profile for the local build. Open `http://127.0.0.1:8789/PhaseTwoWebGL/` and choose **Practice Spells** for offline play. The live combat and payout verification used the Unity Editor.
 - Moonroot spellbook WebGL preview: 30.8 MB, built in 184 s. Chrome opened **Practice Spells** in Moonroot Grove and accepted keyboard spell selection. All four sounds were checked in the Unity Editor. The local browser entry is `http://127.0.0.1:8789/SpellbookWebGL/`.
