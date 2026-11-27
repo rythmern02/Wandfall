@@ -7,7 +7,10 @@
 .env.*
 !.env.example
 *.pem
+*.p12
+*.pfx
 secrets/
+.vercel/
 
 # Rust / Anchor
 target/
@@ -19,6 +22,7 @@ test-ledger/
 node_modules/
 dist/
 *.log
+__pycache__/
 
 # Unity
 client/[Ll]ibrary/

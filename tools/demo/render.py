@@ -1,4 +1,4 @@
-"""Assemble the WandFall walkthrough from Playwright footage and labeled playtest stills."""
+"""Assemble the WandFall walkthrough exclusively from recorded gameplay."""
 import argparse
 import json
 import math
@@ -8,39 +8,23 @@ import textwrap
 import wave
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILDS = ROOT / "client/Builds"
 FONT = ROOT / "client/Assets/DeadDrop/Resources/Cinzel.ttf"
 SANS = Path("/System/Library/Fonts/Supplemental/Arial.ttf")
 WIDTH, HEIGHT, FPS, RATE = 1280, 720, 30, 24000
 GOLD = (237, 198, 123)
 WHITE = (240, 243, 255)
-VOICE_DELAY = {"torpora": 2.8, "mortis": 2.7, "ward": 3.75}
-CHAPTERS = {
-    "intro": ("A WIZARD EXTRACTION GAME", "Take the relic. Make it back."),
-    "lobby": ("01   ENTER THE GROVE", "WandFall / Playable WebGL build"),
-    "torpora": ("02   SPELL PRACTICE", "TORPORA   /   QUICK CAST"),
-    "mortis": ("03   SPELL PRACTICE", "MORTIS VERBUM   /   CLOSE RANGE"),
-    "ward": ("04   SPELL PRACTICE", "CUSTOS LUCIS   /   PRACTICE GUARDIAN"),
-    "loot": ("05   RAID PLAYTEST STILL", "RELIC OPENED"),
-    "collector": ("06   CONTROLLED REPLAY STILL", "COLLECTOR LOCK-ON"),
-    "extract": ("07   RAID PLAYTEST STILL", "EXTRACTION CONFIRMED"),
-    "watch": ("08   LIVE DEVNET", "RAID #24  /  SCRIPTED PLAYTEST"),
-    "tech": ("09   UNDER THE HOOD", "THE PRIVATE RAID"),
-    "proof": ("10   DEVNET PLAYTEST", "FROM RELIC TO SETTLEMENT"),
-    "outro": ("WIZARD EXTRACTION ON SOLANA", "Practice Spells  ·  Unity WebGL"),
-}
+
+SPELL_AUDIO = {"spark": ("Spark", "Torpora"), "scatter": ("Scatter", "MortisVerbum"),
+               "guardian": ("Ward", "CustosLucis")}
 
 def ffmpeg(*options):
     subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *map(str, options)], check=True)
 
 def font(size, display=False):
     return ImageFont.truetype(str(FONT if display else SANS), size)
-
-def fill_to_frame(path):
-    return ImageOps.fit(Image.open(path).convert("RGB"), (WIDTH, HEIGHT), Image.Resampling.LANCZOS)
 
 def text_center(draw, x, y, string, size, color=WHITE, display=False):
     draw.text((x, y), string, font=font(size, display), fill=color, anchor="mm")
@@ -54,69 +38,26 @@ def caption_lines(text, width):
         lines[-2] = " ".join(words)
     return lines
 
-def scenic_card(shot, capture, output):
-    sources = {
-        "intro": capture / "practice.png",
-        "loot": BUILDS / "Moonroot-Relic.png",
-        "collector": BUILDS / "Moonroot-Collector.png",
-        "extract": BUILDS / "Moonroot-Extracted.png",
-        "tech": capture / "practice.png",
-        "proof": BUILDS / "Moonroot-Extracted.png",
-        "outro": capture / "lobby.png",
-    }
-    photo = fill_to_frame(sources[shot])
-    if shot in ("loot", "collector", "extract"):
-        photo = ImageEnhance.Brightness(photo).enhance(.94)
-    elif shot in ("tech", "proof"):
-        photo = Image.blend(photo, Image.new("RGB", photo.size, (8, 15, 35)), .87)
-        d = ImageDraw.Draw(photo)
-        text_center(d, 640, 153, CHAPTERS[shot][1], 44, display=True)
-        if shot == "tech":
-            boxes = [
-                ("SOLANA DEVNET", "Wallet approval", "Vault & settlement"),
-                ("PRIVATE ROLLUP", "Casts, movement & storm", "Private bags & Collector"),
-                ("PUBLIC VIEW", "Live player state", "Spectators"),
-            ]
-        else:
-            boxes = [
-                ("RELICS", "Public VRF", "Private crate shuffle"),
-                ("RAID #14", "Two Unity clients", "Relic extracted"),
-                ("PAYOUT", "3.699226 test tokens", "Confirmed on devnet"),
-            ]
-        for index, (name, first, second) in enumerate(boxes):
-            x = 63 + index * 395
-            d.rounded_rectangle((x, 235, x + 363, 460), radius=16, fill=(15, 26, 49), outline=GOLD, width=2)
-            text_center(d, x + 181, 292, name, 23, GOLD, True)
-            text_center(d, x + 181, 362, first, 25)
-            text_center(d, x + 181, 403, second, 22, (186, 202, 232))
-        text_center(d, 640, 522,
-                    "One approval per raid • Session-signed actions" if shot == "tech"
-                    else "Recorded test result • Evidence in the repository", 24, GOLD)
-    else:
-        photo = Image.blend(photo, Image.new("RGB", photo.size, (8, 14, 32)), .64)
-        d = ImageDraw.Draw(photo)
-        logo = Image.open(ROOT / "docs/img/wandfall-logo.png").convert("RGBA")
-        logo.thumbnail((910, 202), Image.Resampling.LANCZOS)
-        photo.paste(logo, ((WIDTH-logo.width)//2, 174), logo)
-        text_center(d, 640, 408, CHAPTERS[shot][1], 32, WHITE, True)
-    photo.save(output)
-
-def overlay(caption, shot, output):
+def overlay(caption, label, detail, brand, output):
     image = Image.new("RGBA", (WIDTH, HEIGHT))
     d = ImageDraw.Draw(image)
-    label, name = CHAPTERS[shot]
-    if not caption and shot not in ("intro", "outro", "tech", "proof"):
-        d.rounded_rectangle((WIDTH-428, 36, WIDTH-36, 115), radius=9, fill=(8, 13, 29, 222),
-                            outline=(103, 124, 173, 180), width=1)
-        d.line((WIDTH-407, 50, WIDTH-367, 50), fill=GOLD, width=2)
-        d.text((WIDTH-405, 62), label, font=font(15), fill=GOLD)
-        d.text((WIDTH-405, 85), name, font=font(16), fill=WHITE)
+    if brand:
+        logo = Image.open(ROOT / "docs/img/wandfall-logo.png").convert("RGBA")
+        logo.thumbnail((490, 107), Image.Resampling.LANCZOS)
+        image.alpha_composite(logo, ((WIDTH - logo.width) // 2, 114))
+    if label:
+        left, right = WIDTH-437, WIDTH-28
+        d.rounded_rectangle((left, 37, right, 101), radius=9,
+                            fill=(8, 13, 29, 223), outline=(103, 124, 173, 180), width=1)
+        d.text((left+16, 46), label, font=font(16), fill=GOLD)
+        d.text((left+16, 72), detail, font=font(17), fill=WHITE)
     if caption:
-        lines = caption_lines(caption, 63)
-        top = 638 - 34*(len(lines)-1)
-        d.rounded_rectangle((145, top-12, WIDTH-145, top+34*len(lines)+7), radius=12, fill=(5, 9, 21, 224))
-        for i, line in enumerate(lines):
-            text_center(d, WIDTH//2, top+15+34*i, line, 28)
+        lines = caption_lines(caption, 59)
+        top = 641 - 32*(len(lines)-1)
+        d.rounded_rectangle((150, top-10, WIDTH-150, top+32*len(lines)+4), radius=11,
+                            fill=(5, 9, 21, 228))
+        for index, line in enumerate(lines):
+            text_center(d, WIDTH//2, top+14+32*index, line, 28)
     image.save(output)
 
 def read_mono(path):
@@ -128,18 +69,6 @@ def read_mono(path):
         samples = np.interp(np.arange(round(len(samples) * RATE/frequency))*frequency/RATE,
                             np.arange(len(samples)), samples)
     return samples.astype(np.float32)
-
-def captions(text, duration):
-    words = text.split()
-    parts = [words[i:i+9] for i in range(0, len(words), 9)]
-    if len(parts) > 1 and len(parts[-1]) < 3:
-        parts[-2].extend(parts.pop())
-    weight = [sum(map(len, part)) + 2*len(part) for part in parts]
-    cursor = 0.0
-    for part, count in zip(parts, weight):
-        end = cursor + duration*count/sum(weight)
-        yield cursor, end, " ".join(part)
-        cursor = end
 
 def put_audio(dst, samples, at, gain):
     start = round(at*RATE)
@@ -184,91 +113,104 @@ def srt_time(value):
     hour, minutes = divmod(minutes,60)
     return f"{hour:02}:{minutes:02}:{sec:02},{ms:03}"
 
+def mix_voice(mix, samples, start):
+    first = round(start*RATE)
+    # The narration ducks the music and lets it rise smoothly between lines.
+    count = min(len(samples), len(mix) - first)
+    fade = np.arange(count)
+    envelope = np.clip(np.minimum(fade/(RATE*.11), (count-fade)/(RATE*.19)), 0, 1)
+    mix[first:first+count] *= (1-.57*envelope)[:, None]
+    put_audio(mix, samples, start, .83)
+
+def mix_cues(mix, cues, start):
+    folder = ROOT / "client/Assets/DeadDrop/Data/Spells"
+    for cue in cues:
+        when, kind = start + cue["at"], cue["kind"]
+        if kind in SPELL_AUDIO:
+            effect, spoken = SPELL_AUDIO[kind]
+            put_audio(mix, read_mono(folder / (effect + ".wav")), when, .19)
+            put_audio(mix, read_mono(folder / "Voice" / (spoken + ".wav")), when, .29)
+            continue
+        t = np.arange(round(RATE*.58))/RATE
+        envelope = np.minimum(t*80, 1)*np.exp(-t*9)
+        if kind == "chest":
+            signal = (np.sin(2*np.pi*440*t)+.6*np.sin(2*np.pi*659*t))*envelope
+            put_audio(mix, signal.astype(np.float32), when, .075)
+        elif kind == "pulse":
+            signal = np.sin(2*np.pi*46*t)*envelope
+            put_audio(mix, signal.astype(np.float32), when, .24)
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("capture", type=Path)
-    parser.add_argument("audio", type=Path)
+    parser.add_argument("plan", type=Path, help="JSON edit list with source recordings for each scene")
+    parser.add_argument("audio", type=Path, help="Folder of narration beats made by voice.py")
     parser.add_argument("output", type=Path)
-    parser.add_argument("--watch", type=Path, required=True, help="Live spectator footage for devnet raid #24")
-    parser.add_argument("--watch-start", type=float, default=0)
     opts = parser.parse_args()
-    capture, audio, output = (p.resolve() for p in (opts.capture, opts.audio, opts.output))
+    plan, audio, output = (path.resolve() for path in (opts.plan, opts.audio, opts.output))
     output.mkdir(parents=True, exist_ok=True)
     clips = output / "segments"
     clips.mkdir(exist_ok=True)
     script = json.loads(Path(__file__).with_name("script.json").read_text())
-    marks = json.loads((capture/"marks.json").read_text())
-    total = sum(c["seconds"] for c in script)
+    edits = json.loads(plan.read_text())
+    total = sum(scene["seconds"] for scene in script)
     mix = score(total)
+    mix = mix.astype(np.float32)
     list_file, srt, at = [], [], 0
-    for cue in script:
-        shot, seconds = cue["shot"], cue["seconds"]
-        offset = VOICE_DELAY.get(shot, .72)
-        voice = read_mono(audio/f"{shot}.wav")
-        time = min(len(voice)/RATE, seconds-offset-.25)
-        if time < len(voice)/RATE-.1:
-            sped = clips/f"{shot}-speed.wav"
-            ffmpeg("-i", audio/f"{shot}.wav", "-af", f"atempo={len(voice)/(RATE*time):.4f}", sped)
-            voice = read_mono(sped)
-        # Duck the score under the narration, with a short ramp at each end.
-        voice_start, voice_end = round((at+offset)*RATE), round((at+offset)*RATE)+len(voice)
-        duck = min(voice_end, len(mix)) - voice_start
-        amount = np.minimum(np.minimum(np.arange(duck)/(RATE*.12),(duck-np.arange(duck))/(RATE*.18)),1)
-        mix[voice_start:voice_start+duck] *= (1-.56*amount)[:, None]
-        put_audio(mix, voice, at+offset, .81)
-        raw_take = shot in ("lobby", "torpora", "mortis", "ward", "watch")
-        if raw_take:
-            start = opts.watch_start if shot == "watch" else marks[shot][0]
-            source = opts.watch.resolve() if shot == "watch" else capture/"practice.webm"
-            inputs = ["-ss", f"{start:.3f}", "-i", source]
-        else:
-            still = clips / f"{shot}-source.png"
-            scenic_card(shot, capture, still)
-            inputs = ["-i", still]
-        if shot in ("torpora", "mortis", "ward"):
-            raw, name, cast = {
-                "torpora": ("Spark", "Torpora", "spark"),
-                "mortis": ("Scatter", "MortisVerbum", "scatter"),
-                "ward": ("Ward", "CustosLucis", "guardian"),
-            }[shot]
-            data = ROOT/"client/Assets/DeadDrop/Data/Spells"
-            for trigger in marks.get(cast, []):
-                dt = trigger-start
-                if 0<=dt<seconds:
-                    put_audio(mix, read_mono(data/f"{raw}.wav"), at+dt, .30)
-                    put_audio(mix, read_mono(data/"Voice"/f"{name}.wav"), at+dt, .39)
-        base = (f"[0:v]crop={WIDTH}:630:0:0,pad={WIDTH}:{HEIGHT}:0:45:0x080c19,setsar=1,fps={FPS},setpts=PTS-STARTPTS[v0]" if raw_take
-                else f"[0:v]scale=1920:1080,zoompan=z='1.0+0.035*on/{seconds*FPS}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={seconds*FPS}:s={WIDTH}x{HEIGHT}:fps={FPS}[v0]")
-        filters = [base]
-        layers = [(0, seconds, "")] + [(lo+offset, hi+offset, line) for lo, hi, line in captions(cue["voice"], len(voice)/RATE)]
-        for i, (lo, hi, line) in enumerate(layers):
-            still = clips/f"{shot}-layer-{i}.png"
-            overlay(line, shot, still)
+    for scene in script:
+        shot, seconds = scene["shot"], scene["seconds"]
+        edit = edits[shot]
+        live_clips = edit["clips"]
+        if abs(sum(clip["length"] for clip in live_clips)-seconds) > .01:
+            raise ValueError("Clip lengths do not match " + shot)
+        inputs, filters = [], []
+        for index, clip in enumerate(live_clips):
+            source = plan.parent / clip["file"]
+            inputs.extend(["-ss", clip["start"], "-t", clip["length"], "-i", source])
+            crop = clip.get("height", 630)
+            filters.append(f"[{index}:v]crop={WIDTH}:{crop}:0:0,pad={WIDTH}:{HEIGHT}:0:(oh-ih)/2:0x080c19,"
+                           f"setsar=1,fps={FPS},setpts=PTS-STARTPTS[raw{index}]")
+        heads = "".join(f"[raw{i}]" for i in range(len(live_clips)))
+        filters.append(f"{heads}concat=n={len(live_clips)}:v=1:a=0[v0]")
+        layers = [(0, seconds, "", scene["chapter"], edit.get("detail", ""), edit.get("brand", False))]
+        previous_end = 0.0
+        for index, beat in enumerate(scene["beats"]):
+            voice = read_mono(audio / f"{shot}-{index}.wav")
+            lo, hi = beat["at"], beat["at"] + len(voice)/RATE
+            if lo < previous_end or hi > seconds:
+                raise ValueError(f"Narration overlap in {shot}. Adjust timing instead of speeding up the voice.")
+            mix_voice(mix, voice, at+lo)
+            layers.append((lo, hi, beat["line"], "", "", False))
+            srt.append(f"{len(srt)+1}\n{srt_time(at+lo)} --> {srt_time(at+hi)}\n" +
+                       "\n".join(caption_lines(beat["line"], 46)))
+            previous_end = hi
+        mix_cues(mix, edit.get("effects", []), at)
+        for index, layer in enumerate(layers):
+            lo, hi, caption, label, detail, brand = layer
+            still = clips / f"{shot}-layer-{index}.png"
+            overlay(caption, label, detail, brand, still)
             inputs.extend(["-i", still])
-            filters.append(f"[v{i}][{i+1}:v]overlay=enable='between(t,{lo:.3f},{hi:.3f})'[v{i+1}]")
-            if line:
-                srt.append(f"{len(srt)+1}\n{srt_time(at+lo)} --> {srt_time(at+hi)}\n" +
-                           "\n".join(caption_lines(line, 46)))
-        filters.append(f"[v{len(layers)}]fade=in:st=0:d=0.22,fade=out:st={seconds-.33}:d=0.33,format=yuv420p[v]")
-        segment = clips/f"{shot}.mp4"
+            filters.append(f"[v{index}][{len(live_clips)+index}:v]overlay=enable='between(t,{lo:.3f},{hi:.3f})'[v{index+1}]")
+        fade = f",fade=out:st={seconds-0.6}:d=0.6" if shot == "outro" else ""
+        filters.append(f"[v{len(layers)}]{'fade=in:st=0:d=0.3,' if shot == 'intro' else ''}null{fade},format=yuv420p[v]")
+        segment = clips / f"{shot}.mp4"
         ffmpeg(*inputs, "-filter_complex_threads", 2, "-filter_complex", ";".join(filters),
                "-map", "[v]", "-t", seconds, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", 18, segment)
         list_file.append(f"file '{segment.name}'")
         at += seconds
         print(f"Rendered {shot} at {at}s", flush=True)
-    concat = clips/"concat.txt"
+    concat = clips / "concat.txt"
     concat.write_text("\n".join(list_file)+"\n")
-    subtitle = output/"WandFall-Demo.srt"
+    subtitle = output / "WandFall-Demo.srt"
     subtitle.write_text("\n\n".join(srt)+"\n")
-    wavefile = clips/"mix.wav"
+    wavefile = clips / "mix.wav"
     with wave.open(str(wavefile), "wb") as target:
         target.setparams((2, 2, RATE, 0, "NONE", "not compressed"))
-        target.writeframes((np.clip(mix, -.95,.95)*32767).astype("<i2").tobytes())
+        target.writeframes((np.clip(mix, -.95, .95)*32767).astype("<i2").tobytes())
     ffmpeg("-f", "concat", "-safe", 0, "-i", concat, "-i", wavefile, "-i", subtitle,
            "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "copy",
            "-af", "loudnorm=I=-16:TP=-1.5:LRA=9", "-c:a", "aac", "-ar", "48000", "-b:a", "192k",
            "-c:s", "mov_text", "-metadata:s:s:0", "language=eng", "-disposition:s:0", "0",
-           "-metadata", "title=WandFall — Wizard Extraction on Solana", "-movflags", "+faststart",
+           "-metadata", "title=WandFall — Real Devnet Raid", "-movflags", "+faststart",
            "-t", total, output/"WandFall-Demo.mp4")
 
 if __name__ == "__main__":

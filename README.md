@@ -10,8 +10,9 @@ Enter Moonroot Grove, duel rival Wardens, and get out with the relics you claim.
 
 | | |
 | --- | --- |
-| **Play** | **Practice Spells** works offline. **Play Free Raid** uses a devnet wallet and a running keeper. |
-| **Demo** | A 2:20 walkthrough with captions, spell practice, and a live spectator sequence. [Local video](http://127.0.0.1:8789/WandFallDemo/WandFall-Demo.mp4) · [Demo script](tools/demo/script.json) |
+| **Play on the web** | [wandfall-sol.vercel.app](https://wandfall-sol.vercel.app/) is the intended WebGL URL. The Vercel deployment is pending. |
+| **Download** | [Android APK](https://github.com/rythmern02/Wandfall/releases/download/v0.1.0/WandFall.apk) · [WebGL ZIP](https://github.com/rythmern02/Wandfall/releases/download/v0.1.0/WandFall-WebGL.zip) |
+| **Watch** | [2:20 gameplay demo](https://github.com/rythmern02/Wandfall/releases/download/v0.1.0/WandFall-Demo.mp4) · [Captions](https://github.com/rythmern02/Wandfall/releases/download/v0.1.0/WandFall-Demo.srt) |
 | **Platforms** | Unity 6.3, WebGL and Android |
 | **Hackathon** | MagicBlock Solana Blitz · Entertainment Finance |
 | **Network** | Solana devnet and MagicBlock Private Ephemeral Rollup |
@@ -41,6 +42,8 @@ Enter Moonroot Grove, duel rival Wardens, and get out with the relics you claim.
 
 ## Run the demo locally
 
+The [v0.1.0 release](https://github.com/rythmern02/Wandfall/releases/tag/v0.1.0) includes the Unity WebGL export. Unzip it, serve the folder containing `index.html` over HTTP, and choose **Practice Spells**. **Play Free Raid** uses a devnet wallet and a running keeper.
+
 1. Open `client/` in **Unity 6000.3.29f1** and load `Assets/DeadDrop/Data/Warehouse.unity`. Press Play, then choose **Practice Spells**. On desktop, use **WASD**, **Shift**, **mouse**, **1/2** to choose a spell, and **Q** for the practice guardian.
 2. For a browser build, install the Unity WebGL module, switch to WebGL, and run the existing `DeadDrop.EditorTools.DeadDropBuild.BuildWebGLCli` build method. Serve the output over HTTP. The build from this session is in `client/Builds/WandFallWebGL/`.
 
@@ -67,6 +70,7 @@ In a live raid, use **E** to interact with a chest, door, or extraction point, *
 - Two Unity clients traded hits in devnet raid #14. The surviving Warden extracted a relic and received the recorded test-token payout.
 - In devnet raid #21, a Unity player joined through Free Play, bots filled the lobby, and a separate watcher received public state without bag access. Unity showed results after settlement.
 - The current WebGL build spectated scripted devnet raid #24 live and displayed its results. The raid recorded four opened crates, one elimination, and private bag isolation. [Raid record](docs/raids/raid-24.json)
+- The revised demo records the player view during actual devnet playtests. It shows the bag gaining relics and Heal, a Torpora duel, a Collector lunge and catch, and a timed extraction with a relic still in the bag. The test participants were scripted.
 - The WandFall APK passed an emulator check for the lobby, touch entry, and the practice guardian. Physical-device checks, a fresh browser-wallet playtest, and a public demo URL are pending.
 - Custos Lucis is practice-only in this release. Lux Hasta has a defined cast and voice asset and is disabled in the active loot table.
 

@@ -44,6 +44,10 @@ if args.spells:
 if args.narration:
     script = json.loads(Path(__file__).with_name("script.json").read_text())
     for cue in script:
-        samples, rate = read(cue["voice"], "af_heart", 1.06)
-        sf.write(args.output / f"{cue['shot']}.wav", samples, rate)
-        print(f"{cue['shot']}: {len(samples) / rate:.2f}s", flush=True)
+        for index, beat in enumerate(cue["beats"]):
+            speed = .99 if cue["shot"] in ("duel", "caught") else .96
+            samples, rate = read(beat["line"], "af_bella", speed)
+            if beat["at"] + len(samples) / rate > cue["seconds"]:
+                raise ValueError(f"Narration runs past the end of {cue['shot']}")
+            sf.write(args.output / f"{cue['shot']}-{index}.wav", samples, rate)
+            print(f"{cue['shot']}-{index}: {len(samples) / rate:.2f}s", flush=True)
