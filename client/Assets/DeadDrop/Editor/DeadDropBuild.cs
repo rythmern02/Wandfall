@@ -19,7 +19,7 @@ namespace DeadDrop.EditorTools
         const string GradleTemplate = "Assets/Plugins/Android/mainTemplate.gradle";
 
         /// Idempotent: import the SDK wallet sample, enable the custom Gradle template, set player settings.
-        [MenuItem("Dead Drop/Setup Project")]
+        [MenuItem("WandFall/Setup Project")]
         public static void Setup()
         {
             ImportWalletSample();
@@ -83,7 +83,7 @@ namespace DeadDrop.EditorTools
         public static void ConfigurePlayer()
         {
             PlayerSettings.companyName = "Web3Spell Labs";
-            PlayerSettings.productName = "Dead Drop";
+            PlayerSettings.productName = "WandFall";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -157,7 +157,7 @@ namespace DeadDrop.EditorTools
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
 
-        public static void BuildAndroidCli() => Build(BuildTarget.Android, ArgOutput("Builds/Android/DeadDrop.apk"));
+        public static void BuildAndroidCli() => Build(BuildTarget.Android, ArgOutput("Builds/Android/WandFall.apk"));
         public static void BuildWebGLCli() => Build(BuildTarget.WebGL, ArgOutput("Builds/WebGL"));
     }
 }

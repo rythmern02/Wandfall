@@ -5,7 +5,7 @@ Copy everything below the line into Codex (or any coding agent) opened at the re
 
 ---
 
-You are the lead engineer on **Dead Drop**, a mobile extraction battle royale on Solana built on
+You are the lead engineer on **WandFall**, a mobile extraction battle royale on Solana built on
 MagicBlock, for MagicBlock's **Solana Blitz** (Entertainment Finance theme). Release **R0** from the PRD.
 Phases 0–2 are complete. Devnet raid #14 verified two-client combat and a full Unity relic-to-payout
 run. Phase 3 game feel and Phase 4 hosting, bots, and spectating are implemented with live checks
@@ -58,8 +58,9 @@ Each must be true, visible in the demo and explained in the README:
 ## Play the current build
 
 - **Practice Spells** is the offline mode. The newest local build is at
-  `http://127.0.0.1:8789/VeilReferenceWebGL/`.
-- The Android playtest APK is at `client/Builds/Android/DeadDrop-VeilReference.apk`.
+  `http://127.0.0.1:8789/WandFallWebGL/`.
+- The Android playtest APK is at `client/Builds/Android/WandFall.apk`. The captioned video
+  and subtitle file are in `client/Builds/WandFallDemo/`.
 - **Play Free Raid** joins an open devnet lobby. Run `cd tools && npx tsx keeper/host.ts` to host
   Free Play. Once the first player joins, bots fill empty seats after about 15 seconds. The host
   starts and settles the raid, then opens the next lobby. Keep the host running.

@@ -1,6 +1,6 @@
-# Dead Drop: status and where to continue
+# WandFall: status and where to continue
 
-**Last updated:** 27 Nov 2026, Veil Scholar and Moonroot Grove reference art pass. Keep this file current at the end of every work session.
+**Last updated:** 27 Nov 2026, WandFall rebrand, spoken spells, and submission demo production. Keep this file current at the end of every work session.
 **Handing over to another agent?** Give it `docs/HANDOFF_PROMPT.md`.
 
 ## Where we are
@@ -12,7 +12,7 @@
 | 2. Unity client | ✅ Core raid loop complete. Movement, combat, the private bag, doors, storm, Collector, kill feed, extraction and settlement are wired. In devnet raid #14 two Unity sessions traded hits, and the surviving Warden extracted the relic and received the recorded payout |
 | 3. Game feel | 🟡 Built and checked in Play Mode with injected raid states: screen shake, hit marker, damage numbers, ELIMINATED popup, red screen edge (damage + Collector lock-on), haptics, footsteps (walk 4 m / sprint 20 m), extraction ring, 3 s kill-cam, results + RAID AGAIN. Collector heartbeat already scaled with distance. **Not yet felt in a live 2-player devnet raid or on a phone (haptics)** |
 | 4. Bots, private lobbies, spectating | 🟡 `keeper/host.ts`: Free Play fills seats with 3 skill levels of bots after 15 s (raids #15, #16); private lobbies with code, link and QR (raid #17). Unity: BOT nameplates, JOIN CODE, WATCH RAID, `?raid=` / `?watch=` links, spectator follow and overview, watcher results. Watching verified live on devnet in the Editor. **Not yet:** spectate-after-death in a live raid, the browser-wallet join on WebGL, Android deep-link intent filter |
-| 5. Demo + submission | ⏳ Not started |
+| 5. Demo + submission | 🟡 README and 2:20 captioned demo complete. The public demo link and formal submission are pending. |
 
 ## Decisions that change the PRD (all in `docs/decisions.md`)
 
@@ -25,7 +25,7 @@
 
 ## Next steps, in order
 
-0. **Drop in your ElevenLabs voice clips** for Torpora, Mortis Verbum and Custos Lucis (`client/Assets/DeadDrop/Data/Spells/Voice/`, see D16), then run **Dead Drop → Generate Moonroot Grove**.
+0. **Spoken spells are bundled.** Replacement clips go in `client/Assets/DeadDrop/Data/Spells/Voice/`. Run **WandFall → Generate Moonroot Grove** from a different open scene to bind new clip assets.
 1. **Check a live elimination:** host Free Play with `npx tsx keeper/host.ts` and verify kill-cam into spectating after another Warden eliminates the player. Try a private lobby with two devices (`--private`).
 2. **Finish Phase 3:** a live 2-player devnet raid with the new feel (`npx tsx keeper/unity.ts`), haptics on a real Android phone, then tune shake/flash strength from playtests. Include randomized dual-slot spell swaps and each consumable in playtest coverage.
 3. Roll out Ward with compatible authoritative state and tests, then connect cosmetic-only rewards to confirmed extraction.
@@ -82,8 +82,9 @@
 
 ## How to build and run
 
-The latest local [WebGL build](http://127.0.0.1:8789/VeilReferenceWebGL/) is in `client/Builds/VeilReferenceWebGL/`.
-The reference art Android playtest APK is at `client/Builds/Android/DeadDrop-VeilReference.apk`.
+The latest local [WandFall WebGL build](http://127.0.0.1:8789/WandFallWebGL/) is in `client/Builds/WandFallWebGL/`.
+The WandFall Android playtest APK is at `client/Builds/Android/WandFall.apk`.
+The captioned demo video and SRT are in `client/Builds/WandFallDemo/`.
 **Practice Spells** is the offline mode. **Play Free Raid** needs a running host and an open devnet
 lobby. From the repo root, run `cd tools && npx tsx keeper/host.ts` and leave it running.
 One player can join with a funded devnet wallet and bots fill the open seats after about 15 seconds.
@@ -156,6 +157,7 @@ unity command console status --project-path client          # compile / console 
 - The 27 Nov reference art pass added a skinned mantle and belt to the Blender-authored Veil Scholar, bronze trim, amethyst clusters and moonviolets, banners, a larger moon dial, wet slate, warmer lantern bounce, and a Cinzel lobby. Unity Play Mode verified the character controller's four clips and the transition from the lobby to Practice Spells.
 - The reference WebGL build was 34.6 MB and built in 206 s with zero build errors. Chrome loaded Practice Spells and rendered the updated grove.
 - The reference Android APK was 59.0 MB and built in 77 s with zero build errors. The emulator rendered the new scene and entered Practice Spells by touch. A real-device check is pending.
+- WandFall build: Unity WebGL and Android compiled with zero errors. Playwright recorded the new lobby, movement, both selectable practice casts, and the guardian. The Android emulator opened Practice Spells and cast the guardian by touch. Browser spectating showed scripted devnet raid #24 and its results. The 2:20 demo distinguishes practice, historical test stills, and the live spectator footage. [Raid #24 evidence](raids/raid-24.json)
 - Devnet raid #21: the updated host resumed its existing four-seat lobby. One Unity player joined through Play Free Raid using a disposable Editor signer. Three bots filled the seats, and the raid went live 31.9 s after the first join. Unity received bot state and confirmed movement. A separate public watcher received player state without a bag subscription. The raid settled at tick 4800 and Unity showed results. The player survived, so post-death spectating was checked with controlled snapshots.
 - Phase 2 local WebGL preview: 30.8 MB in 185 s with Unity's Build Times profile for the local build. Open `http://127.0.0.1:8789/PhaseTwoWebGL/` and choose **Practice Spells** for offline play. The live combat and payout verification used the Unity Editor.
 - Moonroot spellbook WebGL preview: 30.8 MB, built in 184 s. Chrome opened **Practice Spells** in Moonroot Grove and accepted keyboard spell selection. All four sounds were checked in the Unity Editor. The local browser entry is `http://127.0.0.1:8789/SpellbookWebGL/`.

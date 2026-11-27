@@ -1,0 +1,14 @@
+[
+  {"seconds":10,"chapter":"THE HUNT","shot":"intro","voice":"The more treasure you carry, the easier you are to hunt. In WandFall, getting out alive is only half the job. You have to get out with something worth carrying."},
+  {"seconds":12,"chapter":"ENTER MOONROOT GROVE","shot":"lobby","voice":"This is WandFall, a wizard extraction game built in Unity. Enter a free raid, join a private lobby by code, or step into Moonroot Grove to practice your spells."},
+  {"seconds":11,"chapter":"TORPORA","shot":"torpora","voice":"Every Warden starts with Torpora. It is quick and precise. Aim down a lane, cast, then move before an opponent can answer."},
+  {"seconds":12,"chapter":"MORTIS VERBUM","shot":"mortis","voice":"Mortis Verbum hits hard at close range. In a raid, find it in a chest and equip it in your second spell slot. Here, we are testing it in practice."},
+  {"seconds":11,"chapter":"CUSTOS LUCIS","shot":"ward","voice":"Custos Lucis calls a silver ring of moon moths. Hear the incantation as it fires. This guardian ability is currently available in the practice range."},
+  {"seconds":12,"chapter":"TAKE THE RELIC","shot":"loot","voice":"In a live raid, opening a chest takes time. Stay in range, hold your ground, and decide what deserves one of the six slots in your private bag."},
+  {"seconds":13,"chapter":"THE COLLECTOR","shot":"collector","voice":"The Collector can sense which Warden is carrying the most valuable bag. Other players cannot see what is inside it. Use a Flash pickup to stun the Collector and break away."},
+  {"seconds":12,"chapter":"GET OUT ALIVE","shot":"extract","voice":"The storm shrinks toward the exits. Reach an extraction point and hold it long enough to escape. In devnet raid fourteen, two players traded hits before the survivor extracted a relic and received the test token payout."},
+  {"seconds":12,"chapter":"LIVE SPECTATING","shot":"watch","voice":"This is devnet raid twenty four, run with scripted test clients. From the public spectator view, you can follow a Warden or see the entire grove. Private bags stay hidden."},
+  {"seconds":13,"chapter":"WHY MAGICBLOCK","shot":"tech","voice":"Movement, combat, and extraction run on MagicBlock's private rollup. Session keys sign actions as you play. The Collector can read bag values inside the rollup while spectators see the public raid."},
+  {"seconds":12,"chapter":"VERIFIABLE ROLLS","shot":"proof","voice":"Verifiable randomness chooses where relics spawn and privately shuffles the contents. A scheduled crank drives the storm and the Collector. Settlement returns to Solana devnet."},
+  {"seconds":10,"chapter":"WAND­FALL","shot":"outro","voice":"Take the relic. Stay ahead of the Collector. Get back to the gate. That is WandFall. Play the practice build and see how long you last in Moonroot Grove."}
+]

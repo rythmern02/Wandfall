@@ -15,7 +15,7 @@ namespace DeadDrop.EditorTools
         public const string Path = "Assets/DeadDrop/Data/Warehouse.unity";
         const string Data = "Assets/DeadDrop/Data/";
 
-        [MenuItem("Dead Drop/Generate Moonroot Grove")]
+        [MenuItem("WandFall/Generate Moonroot Grove")]
         public static void Generate()
         {
             var previous = SceneManager.GetActiveScene();
@@ -128,8 +128,7 @@ namespace DeadDrop.EditorTools
 
             var client = new GameObject("Raid client").AddComponent<RaidClient>();
             var operatorAssets = ScholarAssets.Load();
-            // [0..3] synthesized cast sounds; [4..7] optional spoken incantations (ElevenLabs clips you drop in
-            // Data/Spells/Voice as Torpora / MortisVerbum / LuxHasta / CustosLucis .mp3|.wav|.ogg).
+            // [0..3] cast effects and [4..7] matching voice layers in Data/Spells/Voice.
             var effects = System.Array.ConvertAll(new[] { "Spark", "Scatter", "Beam", "Ward" },
                 name => AssetDatabase.LoadAssetAtPath<AudioClip>(Data + "Spells/" + name + ".wav"));
             var voices = System.Array.ConvertAll(new[] { "Torpora", "MortisVerbum", "LuxHasta", "CustosLucis" }, Voice);

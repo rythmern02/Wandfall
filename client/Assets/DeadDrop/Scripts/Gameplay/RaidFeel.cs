@@ -75,6 +75,7 @@ namespace DeadDrop.Gameplay
             flash.color = new Color(1, .1f, .08f, 0);
             flash.raycastTarget = false;
             hitMarker = Label(go.transform, "Hit marker", "×", 54, Vector2.zero, new Vector2(80, 80));
+            hitMarker.color = Color.clear;
             popup = Label(go.transform, "Kill popup", "", 30, new Vector2(0, 120), new Vector2(900, 60));
             popup.fontStyle = FontStyle.Bold;
             killcamLabel = Label(go.transform, "Kill-cam", "", 28, new Vector2(0, -250), new Vector2(1200, 60));

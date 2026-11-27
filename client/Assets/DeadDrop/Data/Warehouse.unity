@@ -460,10 +460,10 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 963f39b649974427781da968afacf81a, type: 3}
   - {fileID: 8300000, guid: 373db94697cd34c9bbe90fea04ec8e95, type: 3}
   - {fileID: 8300000, guid: 34a18d5931a1847709464a8e34b544a6, type: 3}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 8300000, guid: 7097d5e9a91984cc49102f1c4ad824b9, type: 3}
+  - {fileID: 8300000, guid: d7e9a4a8b802145cd8b04d6872da8d11, type: 3}
+  - {fileID: 8300000, guid: b63f8e1eaae61450c9cef5ed64179841, type: 3}
+  - {fileID: 8300000, guid: 7ef3850f197e94297bd05c6e665a1cb0, type: 3}
 --- !u!4 &1355703364
 Transform:
   m_ObjectHideFlags: 0

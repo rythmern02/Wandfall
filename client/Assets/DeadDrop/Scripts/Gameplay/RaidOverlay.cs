@@ -68,7 +68,7 @@ namespace DeadDrop.Gameplay
             var eyebrow = LabelAt(lobby, "VEIL WARDEN", 18, Accent, 22, -22, 350, 28);
             eyebrow.font = titleFont != null ? titleFont : font;
             eyebrow.fontStyle = FontStyle.Bold;
-            var heading = LabelAt(lobby, "DEAD DROP", 50, new Color32(235, 241, 255, 255), 20, -49, 375, 76);
+            var heading = LabelAt(lobby, "WandFall", 53, new Color32(235, 241, 255, 255), 20, -49, 375, 76);
             heading.font = eyebrow.font;
             heading.fontStyle = FontStyle.Bold;
             heading.verticalOverflow = VerticalWrapMode.Overflow;
