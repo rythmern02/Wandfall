@@ -12,7 +12,7 @@ Enter Moonroot Grove, duel rival Wardens, and get out with the relics you claim.
 | --- | --- |
 | **Play on the web** | [wandfall-sol.vercel.app](https://wandfall-sol.vercel.app/) is the intended WebGL URL. The Vercel deployment is pending. |
 | **Download** | [Android APK](https://github.com/rythmern02/Wandfall/releases/download/v0.1.0/WandFall.apk) · [WebGL ZIP](https://github.com/rythmern02/Wandfall/releases/download/v0.1.0/WandFall-WebGL.zip) |
-| **Watch** | [2:20 gameplay demo](https://github.com/rythmern02/Wandfall/releases/download/v0.1.0/WandFall-Demo.mp4) · [Captions](https://github.com/rythmern02/Wandfall/releases/download/v0.1.0/WandFall-Demo.srt) |
+| **Watch** | [2-minute gameplay demo](https://github.com/rythmern02/Wandfall/releases/download/v0.1.1/WandFall-Demo.mp4) · [Captions](https://github.com/rythmern02/Wandfall/releases/download/v0.1.1/WandFall-Demo.srt) |
 | **Platforms** | Unity 6.3, WebGL and Android |
 | **Hackathon** | MagicBlock Solana Blitz · Entertainment Finance |
 | **Network** | Solana devnet and MagicBlock Private Ephemeral Rollup |

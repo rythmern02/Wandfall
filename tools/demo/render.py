@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 FONT = ROOT / "client/Assets/DeadDrop/Resources/Cinzel.ttf"
 SANS = Path("/System/Library/Fonts/Supplemental/Arial.ttf")
-WIDTH, HEIGHT, FPS, RATE = 1280, 720, 30, 24000
+WIDTH, HEIGHT, FPS, RATE = 1280, 720, 50, 24000
 GOLD = (237, 198, 123)
 WHITE = (240, 243, 255)
 
@@ -129,7 +129,7 @@ def mix_cues(mix, cues, start):
         if kind in SPELL_AUDIO:
             effect, spoken = SPELL_AUDIO[kind]
             put_audio(mix, read_mono(folder / (effect + ".wav")), when, .19)
-            put_audio(mix, read_mono(folder / "Voice" / (spoken + ".wav")), when, .29)
+            put_audio(mix, read_mono(folder / "Voice" / (spoken + ".wav")), when, .11)
             continue
         t = np.arange(round(RATE*.58))/RATE
         envelope = np.minimum(t*80, 1)*np.exp(-t*9)
@@ -139,6 +139,25 @@ def mix_cues(mix, cues, start):
         elif kind == "pulse":
             signal = np.sin(2*np.pi*46*t)*envelope
             put_audio(mix, signal.astype(np.float32), when, .24)
+
+def caption_cues(text, start, length):
+    phrases = textwrap.wrap(text, width=49, break_long_words=False)
+    weights = [len(phrase) + 4 * phrase.count(".") for phrase in phrases]
+    offset = start
+    for phrase, weight in zip(phrases, weights):
+        end = offset + length * weight / sum(weights)
+        yield offset, end, phrase
+        offset = end
+
+def motion_filter(crop, length, smooth):
+    # Correct the 25-to-30 judder without interpolating through cuts or spell flashes.
+    interpolation = (
+        f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me=hexbs:search_param=12:vsbmc=1"
+        if smooth else f"fps={FPS}"
+    )
+    return (f"crop={WIDTH}:{crop}:0:0,tpad=stop_mode=clone:stop_duration=0.12,"
+            f"{interpolation},trim=duration={length},pad={WIDTH}:{HEIGHT}:0:(oh-ih)/2:0x080c19,"
+            "setsar=1,setpts=PTS-STARTPTS")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -167,22 +186,22 @@ def main():
             source = plan.parent / clip["file"]
             inputs.extend(["-ss", clip["start"], "-t", clip["length"], "-i", source])
             crop = clip.get("height", 630)
-            filters.append(f"[{index}:v]crop={WIDTH}:{crop}:0:0,pad={WIDTH}:{HEIGHT}:0:(oh-ih)/2:0x080c19,"
-                           f"setsar=1,fps={FPS},setpts=PTS-STARTPTS[raw{index}]")
+            treatment = motion_filter(crop, clip["length"], clip.get("motion", False))
+            filters.append(f"[{index}:v]{treatment}[raw{index}]")
         heads = "".join(f"[raw{i}]" for i in range(len(live_clips)))
         filters.append(f"{heads}concat=n={len(live_clips)}:v=1:a=0[v0]")
         layers = [(0, seconds, "", scene["chapter"], edit.get("detail", ""), edit.get("brand", False))]
-        previous_end = 0.0
-        for index, beat in enumerate(scene["beats"]):
-            voice = read_mono(audio / f"{shot}-{index}.wav")
-            lo, hi = beat["at"], beat["at"] + len(voice)/RATE
-            if lo < previous_end or hi > seconds:
-                raise ValueError(f"Narration overlap in {shot}. Adjust timing instead of speeding up the voice.")
-            mix_voice(mix, voice, at+lo)
-            layers.append((lo, hi, beat["line"], "", "", False))
+        voice = read_mono(audio / f"{shot}.wav")
+        duration = len(voice) / RATE
+        room = seconds - duration
+        if room < 0:
+            raise ValueError(f"Narration overflows {shot} by {-room:.2f}s. Adjust the script or the cut.")
+        lead = min(.42, room*.55)
+        mix_voice(mix, voice, at + lead)
+        for lo, hi, text in caption_cues(scene["voice"], lead, duration):
+            layers.append((lo, hi, text, "", "", False))
             srt.append(f"{len(srt)+1}\n{srt_time(at+lo)} --> {srt_time(at+hi)}\n" +
-                       "\n".join(caption_lines(beat["line"], 46)))
-            previous_end = hi
+                       "\n".join(caption_lines(text, 46)))
         mix_cues(mix, edit.get("effects", []), at)
         for index, layer in enumerate(layers):
             lo, hi, caption, label, detail, brand = layer
